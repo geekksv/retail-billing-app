@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Products - Retail Billing</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#0f6b5c">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="brand">Retail Billing</span>
+    <div class="nav-links">
+      <a href="index.html">Dashboard</a>
+      <a href="billing.html">New Bill</a>
+      <a href="products.html" class="active">Products</a>
+      <a href="history.html">Sales History</a>
+      <a href="reports.html">Reports</a>
+      <a href="settings.html">Settings</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Products</h1>
+
+    <div id="message" class="message"></div>
+
+    <section class="card">
+      <h2 id="formTitle">Add product</h2>
+      <form id="productForm">
+        <div class="form-grid">
+          <label>
+            Name
+            <input id="name" type="text" maxlength="80" required>
+          </label>
+          <label>
+            Category
+            <input id="category" type="text" maxlength="40">
+          </label>
+          <label>
+            Price (₹, without GST)
+            <input id="price" type="number" min="0" step="0.01" required>
+          </label>
+          <label>
+            GST %
+            <input id="gstPercent" type="number" min="0" max="100" step="0.01" value="0" required>
+          </label>
+          <label>
+            Stock
+            <input id="stock" type="number" min="0" step="1" value="0" required>
+          </label>
+          <label>
+            Low-stock limit
+            <input id="lowStockLimit" type="number" min="0" step="1" value="5" required>
+          </label>
+        </div>
+        <div class="form-actions">
+          <button id="submitButton" type="submit" class="btn">Add Product</button>
+          <button id="cancelEdit" type="button" class="btn secondary" hidden>Cancel</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <label>
+        Search products
+        <input id="search" type="search" placeholder="Name or category">
+      </label>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Category</th>
+              <th class="number">Price</th>
+              <th class="number">GST</th>
+              <th class="number">Stock</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="productRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
+</body>
+</html>

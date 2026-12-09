@@ -1,0 +1,17 @@
+# Data: each shop keeps its own billing.db in its own folder, never in the repo
+*.db
+*.db-journal
+
+# Private documents kept on this computer only
+reports/
+report/
+*.doc
+*.docx
+*.pdf
+signature.jpg
+
+# Generated
+node_modules/
+tests/shots/
+tests/ui-backup.json
+.DS_Store

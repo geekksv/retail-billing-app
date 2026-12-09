@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings - Retail Billing</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#0f6b5c">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="brand">Retail Billing</span>
+    <div class="nav-links">
+      <a href="index.html">Dashboard</a>
+      <a href="billing.html">New Bill</a>
+      <a href="products.html">Products</a>
+      <a href="history.html">Sales History</a>
+      <a href="reports.html">Reports</a>
+      <a href="settings.html" class="active">Settings</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Settings</h1>
+
+    <div id="message" class="message"></div>
+
+    <section class="card">
+      <h2>Shop details</h2>
+      <p class="hint">These are printed at the top of every invoice.</p>
+      <form id="settingsForm">
+        <div class="form-grid">
+          <label>
+            Shop name
+            <input id="shopName" type="text" maxlength="80" required>
+          </label>
+          <label>
+            Phone
+            <input id="phone" type="text" maxlength="30">
+          </label>
+          <label>
+            GSTIN
+            <input id="gstin" type="text" maxlength="15" placeholder="15 letters and digits">
+          </label>
+        </div>
+        <label>
+          Address
+          <input id="address" type="text" maxlength="200">
+        </label>
+        <button type="submit" class="btn">Save Details</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Backup and restore</h2>
+      <p class="hint">
+        Download a backup file of all products, bills and shop details. Keep it safe.
+        Restoring a backup replaces everything that is in the app now.
+      </p>
+      <div class="form-actions">
+        <a class="btn" href="/api/settings/backup">Download Backup</a>
+        <label class="btn secondary file-button">
+          Restore from File
+          <input id="restoreFile" type="file" accept=".json,application/json">
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/settings.js"></script>
+</body>
+</html>

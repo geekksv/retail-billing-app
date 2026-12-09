@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales History - Retail Billing</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#0f6b5c">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="brand">Retail Billing</span>
+    <div class="nav-links">
+      <a href="index.html">Dashboard</a>
+      <a href="billing.html">New Bill</a>
+      <a href="products.html">Products</a>
+      <a href="history.html" class="active">Sales History</a>
+      <a href="reports.html">Reports</a>
+      <a href="settings.html">Settings</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Sales History</h1>
+
+    <div id="message" class="message"></div>
+
+    <section class="card">
+      <div class="filters">
+        <label>
+          Search
+          <input id="search" type="search" placeholder="Invoice number, customer or phone">
+        </label>
+        <label>
+          Date
+          <input id="date" type="date">
+        </label>
+        <button id="clearFilters" class="btn secondary">Clear</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Invoice</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Payment</th>
+              <th class="number">Total</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody id="billRows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/history.js"></script>
+</body>
+</html>

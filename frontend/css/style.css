@@ -1,0 +1,520 @@
+:root {
+  --bg: #f4f6f5;
+  --card: #ffffff;
+  --text: #1c2624;
+  --muted: #5f6e6a;
+  --border: #dbe2df;
+  --primary: #0f6b5c;
+  --primary-dark: #0a5245;
+  --danger: #b3261e;
+  --warning-bg: #fdf3dc;
+  --warning-text: #7a5200;
+  --success-bg: #e1f3ec;
+  --error-bg: #fbe6e4;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Top navigation */
+.navbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 10px 24px;
+  background: var(--primary);
+}
+
+.brand {
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.nav-links a {
+  padding: 6px 12px;
+  border-radius: 6px;
+  color: #d9eee9;
+  text-decoration: none;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  background: var(--primary-dark);
+  color: #fff;
+}
+
+/* Page layout */
+main {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 24px;
+}
+
+h2 {
+  margin: 0 0 12px;
+  font-size: 17px;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-header h1 {
+  margin: 0;
+}
+
+.card {
+  margin-bottom: 20px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.two-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.billing-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+}
+
+.stats,
+.two-columns {
+  margin-bottom: 20px;
+}
+
+/* The grid gap already spaces the cards */
+.stats .card,
+.two-columns .card {
+  margin-bottom: 0;
+}
+
+.stat-label {
+  color: var(--muted);
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+/* Forms */
+label {
+  display: block;
+  margin-bottom: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input,
+select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+  color: var(--text);
+  font: inherit;
+}
+
+input:focus,
+select:focus {
+  border-color: var(--primary);
+  outline: 2px solid var(--success-bg);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 16px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.filters label {
+  margin-bottom: 0;
+}
+
+#rangeForm {
+  grid-template-columns: 1fr 1fr auto;
+}
+
+.checkbox {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: auto;
+  margin: 0;
+}
+
+.hint {
+  margin: -6px 0 14px;
+  color: var(--muted);
+}
+
+/* The real file box is hidden; the label styled as a button opens it */
+.file-button {
+  margin: 0;
+  font-size: 15px;
+}
+
+.file-button input {
+  display: none;
+}
+
+/* Buttons */
+.btn {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.btn:hover {
+  background: var(--primary-dark);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn.secondary {
+  background: #fff;
+  color: var(--primary);
+}
+
+.btn.small {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.btn.danger {
+  border-color: var(--danger);
+  background: #fff;
+  color: var(--danger);
+}
+
+.btn.block {
+  display: block;
+  width: 100%;
+  padding: 11px;
+}
+
+/* Tables */
+.table-wrap {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: var(--muted);
+  font-size: 13px;
+  text-align: left;
+}
+
+th,
+td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.number {
+  text-align: right;
+}
+
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.qty-input {
+  width: 72px;
+  margin: 0;
+  padding: 4px 6px;
+}
+
+.empty {
+  padding: 16px 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.badge {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--warning-bg);
+  color: var(--warning-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+tr.low-stock td {
+  background: var(--warning-bg);
+}
+
+/* Messages */
+.message {
+  display: none;
+}
+
+.message.error,
+.message.success {
+  display: block;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  border-radius: 6px;
+}
+
+.message.error {
+  background: var(--error-bg);
+  color: var(--danger);
+}
+
+.message.success {
+  background: var(--success-bg);
+  color: var(--primary-dark);
+}
+
+/* Billing page */
+.search-results {
+  margin-top: 8px;
+}
+
+.search-result {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.search-result:hover:not(:disabled) {
+  background: var(--success-bg);
+}
+
+.search-result:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.search-result small {
+  color: var(--muted);
+}
+
+.totals-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 0;
+}
+
+.totals-row.grand {
+  margin: 8px 0 14px;
+  padding-top: 10px;
+  border-top: 2px solid var(--text);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+/* Invoice page */
+.invoice {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.invoice-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid var(--text);
+}
+
+.invoice-top h1 {
+  margin: 0 0 4px;
+}
+
+.invoice-title {
+  text-align: right;
+}
+
+.invoice-title strong {
+  display: block;
+  font-size: 18px;
+}
+
+.invoice-customer {
+  margin: 16px 0;
+}
+
+.invoice-totals {
+  width: 280px;
+  max-width: 100%;
+  margin: 16px 0 0 auto;
+}
+
+.invoice-footer {
+  margin: 28px 0 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Small screens */
+@media (max-width: 800px) {
+  main {
+    padding: 16px;
+  }
+
+  .navbar {
+    padding: 10px 16px;
+  }
+
+  .two-columns,
+  .billing-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .stats,
+  .form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .invoice {
+    padding: 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .filters,
+  #rangeForm {
+    grid-template-columns: 1fr;
+  }
+
+  .stats {
+    gap: 12px;
+  }
+
+  .stat-value {
+    font-size: 22px;
+  }
+
+  /* Lets the whole invoice table fit, so no amount is cut off */
+  .invoice th,
+  .invoice td {
+    padding: 8px 4px;
+    font-size: 13px;
+    white-space: normal;
+  }
+
+  .invoice-title {
+    text-align: left;
+  }
+}
+
+/* When printing, only the invoice is shown */
+@media print {
+  body {
+    background: #fff;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  main {
+    max-width: none;
+    padding: 0;
+  }
+
+  .invoice {
+    max-width: none;
+    border: none;
+    padding: 0;
+  }
+}
