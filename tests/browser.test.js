@@ -17,7 +17,9 @@ for (const folder of [profile, downloads]) fs.rmSync(folder, { recursive: true, 
 fs.mkdirSync(shots, { recursive: true });
 fs.mkdirSync(downloads, { recursive: true });
 const PORT = 3100;
-const base = `http://localhost:${PORT}/retail-billing-app`;
+// Set BASE to test another copy, for example the live site:
+// BASE=https://geekksv.github.io/retail-billing-app npm run test:browser
+const base = process.env.BASE || `http://localhost:${PORT}/retail-billing-app`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let server;
 let chrome;
@@ -32,7 +34,9 @@ let failed = 0;
 const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${label} ${extra}`); };
 
 (async () => {
-  server = spawn(process.execPath, [path.join(here, 'serve.js')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  if (!process.env.BASE) {
+    server = spawn(process.execPath, [path.join(here, 'serve.js')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  }
   for (let i = 0; i < 40; i++) {
     try { if ((await fetch(`${base}/`)).ok) break; } catch {}
     await wait(100);
@@ -85,13 +89,19 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   };
   // Waits until the page has connected to the data folder and loaded its data.
   const settle = async () => {
-    await ev(`Promise.race([import(new URL('js/api.js', location.href)).then((m) => m.dataFolderName()), new Promise((r) => setTimeout(r, 5000))])`);
+    await ev(`Promise.race([import(new URL('js/api.js', location.href)).then((m) => m.dataFolderName()), new Promise((r) => setTimeout(r, 15000))])`);
     await wait(300);
   };
   const connectShown = () => ev(`document.getElementById('connect')?.querySelector('h1')?.textContent ?? ''`);
+  // Waits (up to 15 seconds) until the connect screen shows this title.
+  const connectWait = async (title) => {
+    for (let i = 0; i < 150 && (await connectShown()) !== title; i++) await wait(100);
+    return connectShown();
+  };
   const connectClick = async (label) => {
+    const before = await connectShown();
     await ev(`[...document.querySelectorAll('#connect button')].find((b) => b.textContent.trim() === ${JSON.stringify(label)}).click()`);
-    await wait(700);
+    for (let i = 0; i < 150 && (await connectShown()) === before; i++) await wait(100);
   };
   const folderFiles = (sub = '') => ev(`(async () => {
     let dir = await navigator.storage.getDirectory();
@@ -127,10 +137,12 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     await loaded;
     await wait(800);
   }
-  check('first visit asks for a data folder', (await connectShown()) === 'Connect your data folder', await connectShown());
+  const started = Date.now();
+  check('first visit asks for a data folder', (await connectWait('Connect your data folder')) === 'Connect your data folder', await connectShown());
+  check('connect screen shows quickly', Date.now() - started < 2500, `${Date.now() - started} ms`);
   await shot('connect');
   await connectClick('Choose folder');
-  check('empty folder asks how to start', (await connectShown()) === 'Start your shop', await connectShown());
+  check('empty folder asks how to start', (await connectWait('Start your shop')) === 'Start your shop', await connectShown());
   await shot('connect-start');
   await connectClick('Start with sample products');
   await settle();
@@ -366,7 +378,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     await loaded;
     await wait(800);
   }
-  check('change folder asks for a folder again', (await connectShown()) === 'Connect your data folder');
+  check('change folder asks for a folder again', (await connectWait('Connect your data folder')) === 'Connect your data folder');
   await connectClick('Choose folder');
   await settle();
   check('same folder again: data appears without starting over', (await connectShown()) === '' && (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
@@ -383,7 +395,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     await loaded;
     await wait(800);
   }
-  check('other browsers are asked to use Chrome or Edge', (await connectShown()) === 'Please use Chrome or Edge', await connectShown());
+  check('other browsers are asked to use Chrome or Edge', (await connectWait('Please use Chrome or Edge')) === 'Please use Chrome or Edge', await connectShown());
   await shot('connect-unsupported');
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
 
@@ -391,7 +403,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
   ws.close();
   chrome.kill();
-  server.kill();
+  server?.kill();
   process.exitCode = failed ? 1 : 0;
 })().catch((e) => {
   console.error(e);

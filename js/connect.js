@@ -124,14 +124,17 @@ export async function openData() {
     return new Promise(() => {}); // the app can't continue in this browser
   }
 
-  const [SQL, schemaSql, seedSql] = await Promise.all([
+  // SQLite (about 700 KB) starts loading now, while the user deals with the folder.
+  const loading = Promise.all([
     window.initSqlJs({ locateFile: (file) => here(`../lib/${file}`) }),
     loadText('../db/schema.sql'),
     loadText('../db/seed.sql'),
   ]);
+  loading.catch(() => {}); // the error is shown when it is awaited below
 
   let handle = await savedFolder();
   if (!handle || !(await canUse(handle))) handle = await askForFolder(handle);
+  const [SQL, schemaSql, seedSql] = await loading;
 
   for (;;) {
     const store = createStore({ SQL, folder: folderFiles(handle), schemaSql, seedSql });
