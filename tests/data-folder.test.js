@@ -36,7 +36,7 @@ const exists = (dir, file) => fs.existsSync(path.join(dir, file));
 }
 
 // ---- Data stays in the folder ----
-const { dir, call } = await newShop();
+const { dir, call, store } = await newShop();
 await call('/api/settings', 'PUT', { shop_name: 'Asha <Stores>', address: 'Patna', phone: '1', gstin: '' });
 const bill = (await call('/api/bills', 'POST', { payment_mode: 'UPI', customer_name: '<script>x</script>', items: [{ product_id: 9, quantity: 2 }] })).data;
 {
@@ -46,14 +46,26 @@ const bill = (await call('/api/bills', 'POST', { payment_mode: 'UPI', customer_n
 }
 
 // ---- Invoice files ----
-check('invoice file saved in invoices folder', exists(dir, 'invoices/INV-0001.html'));
+// Saving a bill writes only billing.db (fast); the pages then write missing invoice files.
+check('saving a bill writes only billing.db', !exists(dir, 'invoices'), fs.readdirSync(dir).join());
+const missing = await store.invoiceFiles();
+check('missing invoice file found', missing.length === 1 && missing[0].path === 'invoices/INV-0001.html');
+const progress = [];
+await store.writeInvoiceFiles(missing, (done, total) => progress.push(`${done}/${total}`));
+check('invoice file saved in invoices folder', exists(dir, 'invoices/INV-0001.html') && progress.join() === '1/1', progress.join());
+check('nothing missing once written', (await store.invoiceFiles()).length === 0);
 const invoice = read(dir, 'invoices/INV-0001.html').toString();
 check('invoice file has number, shop and total', invoice.includes('INV-0001') && invoice.includes('Asha &lt;Stores&gt;') && invoice.includes('₹106.20'), invoice.match(/₹[\d.,]+/g)?.join(' '));
 check('invoice file shows typed HTML as text', !invoice.includes('<script>') && invoice.includes('&lt;script&gt;'));
 check('invoice file is a full page with its own styles', invoice.startsWith('<!DOCTYPE html>') && invoice.includes('<style>'));
-fs.rmSync(path.join(dir, 'invoices'), { recursive: true });
-const rebuilt = await call('/api/settings/invoice-files', 'POST');
-check('invoice files can be written again', rebuilt.data.count === 1 && exists(dir, 'invoices/INV-0001.html'));
+check('all invoice files can be written again', (await store.invoiceFiles({ all: true })).length === 1);
+await call('/api/bills', 'POST', { payment_mode: 'Cash', items: [{ product_id: 1, quantity: 1 }] });
+await call('/api/bills', 'POST', { payment_mode: 'Cash', items: [{ product_id: 1, quantity: 1 }] });
+fs.rmSync(path.join(dir, 'invoices/INV-0001.html'));
+const gaps = (await store.invoiceFiles()).map((file) => file.path);
+check('only the missing invoice files are written', gaps.join() === 'invoices/INV-0001.html,invoices/INV-0002.html,invoices/INV-0003.html', gaps.join());
+await store.writeInvoiceFiles(await store.invoiceFiles());
+check('invoices folder complete again', fs.readdirSync(path.join(dir, 'invoices')).length === 3);
 
 // ---- Reading never changes the file; a failed save leaves it exactly as it was ----
 {
@@ -151,6 +163,12 @@ check('invoice files can be written again', rebuilt.data.count === 1 && exists(d
   check('sample shop has many bills', bills.length > 150, `${bills.length}`);
   check('sample sales on every one of the last 35 days', days.size === 35 && [...days].sort()[0] === '2026-11-16' && [...days].sort().at(-1) === '2026-12-20', `${days.size} days`);
   check('no sample bill is in the future', bills.every((bill) => bill.created_at <= '2026-12-20 18:30:00'));
+  check('creating the sample shop writes only billing.db (fast)', fs.readdirSync(shop).join() === 'billing.db', fs.readdirSync(shop).join());
+  const sampleInvoices = await store.invoiceFiles();
+  check('every sample bill gets an invoice file to write', sampleInvoices.length === bills.length);
+  await store.writeInvoiceFiles(sampleInvoices.slice(0, 50));
+  check('half-way: the rest are still found as missing', (await store.invoiceFiles()).length === bills.length - 50);
+  await store.writeInvoiceFiles(await store.invoiceFiles());
   check('every sample bill has an invoice file', fs.readdirSync(path.join(shop, 'invoices')).length === bills.length);
   const products = await sample('GET', '/api/products');
   const seedStock = { 'Toned Milk 1L': 40, 'Sunflower Oil 1L': 4, 'Chocolate Biscuits': 3, 'Bath Soap 100g': 35 };

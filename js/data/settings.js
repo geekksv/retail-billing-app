@@ -1,6 +1,5 @@
-// Shop details, backup, restore and the invoice files.
+// Shop details, backup and restore.
 import { exportData, importData } from './backup.js';
-import { findBill, invoiceFileFor } from './bills.js';
 import { dataError } from './database.js';
 import { localDate } from '../format.js';
 
@@ -53,13 +52,4 @@ export function backupFile({ q, now }) {
 // POST /api/settings/restore
 export function restoreBackup({ q, body }) {
   return { ok: true, counts: importData(q, body) };
-}
-
-// POST /api/settings/invoice-files
-// Writes the invoice file of every bill into the invoices folder again,
-// for example after a restore or after the shop details were changed.
-export function saveInvoiceFiles({ q, files }) {
-  const bills = q.all('SELECT id FROM bills ORDER BY id');
-  for (const { id } of bills) files.push(invoiceFileFor(q, findBill(q, id)));
-  return { ok: true, count: bills.length };
 }

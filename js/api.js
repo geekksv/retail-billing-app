@@ -1,12 +1,20 @@
 // Helpers shared by every page.
 import { openData } from './connect.js';
 import { forgetFolder } from './folder.js';
+import { keepInvoiceFiles, saveInvoiceFiles } from './invoice-files.js';
 
 export * from './format.js';
 
 // The data folder is connected once per page, the first time data is needed.
 let connection;
-const connected = () => (connection ??= openData());
+function connected() {
+  if (!connection) {
+    connection = openData();
+    // Once connected, write any missing invoice files in the background.
+    connection.then(({ store }) => keepInvoiceFiles(store), () => {});
+  }
+  return connection;
+}
 
 // Asks the data layer for data, like calling a web API, and returns the answer.
 // Throws an error with a message that can be shown to the user.
@@ -30,6 +38,12 @@ export async function download(url) {
   link.download = file.filename;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+// Writes the invoice file of every bill again, for example after the shop details changed.
+export async function saveAllInvoiceFiles(onProgress) {
+  const { store } = await connected();
+  return saveInvoiceFiles(store, { all: true, onProgress });
 }
 
 export async function dataFolderName() {

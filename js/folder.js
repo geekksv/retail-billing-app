@@ -10,6 +10,8 @@ const FOLDER_KEY = 'data-folder';
 // The automatic tests can't click the folder picker, so they set this to use the
 // browser's own private storage instead. It works exactly like a picked folder.
 const testMode = () => localStorage.getItem('rb-test-folder') === 'browser';
+// The tests can also make every file write slow, like writing to a real folder.
+const testWriteDelay = () => (testMode() && Number(localStorage.getItem('rb-test-write-delay'))) || 0;
 
 export function folderSupported() {
   return 'showDirectoryPicker' in window || testMode();
@@ -95,6 +97,7 @@ export function folderFiles(root) {
     // createWritable() writes to a temporary file first. The real file is replaced
     // only by close(), so it is never left half-written.
     async write(filePath, data) {
+      if (testWriteDelay()) await new Promise((resolve) => setTimeout(resolve, testWriteDelay()));
       const { folder, name } = await locate(filePath, true);
       const writable = await (await folder.getFileHandle(name, { create: true })).createWritable();
       await writable.write(data);

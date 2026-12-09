@@ -110,6 +110,26 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     for await (const [name, handle] of dir.entries()) names.push(handle.kind === 'file' ? name : name + '/');
     return names.sort();
   })()`);
+  // Waits (up to 60 seconds) until the invoices folder has this many files.
+  const waitForInvoices = async (count) => {
+    for (let i = 0; i < 600; i++) {
+      const files = await folderFiles('invoices').catch(() => []);
+      if (files.length >= count) return files;
+      await wait(100);
+    }
+    return folderFiles('invoices').catch(() => []);
+  };
+  const fileStatus = () => ev(`(() => { const s = document.querySelector('.file-status'); return s && !s.hidden ? s.textContent : ''; })()`);
+  // Counts how many downloads the page starts (Chrome itself blocks repeated ones,
+  // so counting the files would not show a button that downloads twice).
+  const countDownloads = () => ev(`(() => {
+    window.downloadsStarted = 0;
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      if (this.download) window.downloadsStarted++;
+      return click.call(this);
+    };
+  })()`);
   const downloaded = async (pattern) => {
     for (let i = 0; i < 30; i++) {
       const file = fs.readdirSync(downloads).find((name) => pattern.test(name) && !name.endsWith('.crdownload'));
@@ -146,11 +166,15 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await connectClick('Choose folder');
   check('empty folder asks how to start', (await connectWait('Start your shop')) === 'Start your shop', await connectShown());
   await shot('connect-start');
+  // Writing to a real folder is slower than to the browser's own storage, because the
+  // browser checks every file it writes. Make every write slow here, to check the app
+  // never waits for the invoice files.
+  await ev(`localStorage.setItem('rb-test-write-delay', '60')`);
   const creating = Date.now();
   await connectClick('Try the sample shop');
   await settle();
   check('connect screen closes', (await connectShown()) === '');
-  console.log(`      (sample shop created in ${Date.now() - creating} ms)`);
+  check('sample shop opens quickly even on a slow folder', Date.now() - creating < 5000, `${Date.now() - creating} ms`);
 
   // The sample shop comes with about five weeks of sales. Later checks count from here.
   const start = await appData('/api/dashboard');
@@ -159,8 +183,8 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   const startMonth = start.this_month.bill_count;
   const invoiceName = (n) => `INV-${String(n).padStart(4, '0')}.html`;
   check('sample shop has five weeks of sales', startBills > 150 && startToday >= 1 && start.all_time.first_bill.slice(0, 10) < start.last_days[0].day, `${startBills} bills, ${startToday} today`);
-  check('billing.db and invoices created in the folder', (await folderFiles()).join() === 'billing.db,invoices/', (await folderFiles()).join());
-  check('every sample bill has an invoice file', (await folderFiles('invoices')).length === startBills);
+  await wait(500);
+  check('invoice files are saved in the background', /^Saving invoice files to your folder: \d+ of \d+$/.test(await fileStatus()), await fileStatus());
 
   // ---- Dashboard ----
   const tiles = await ev(`[...document.querySelectorAll('.stats .stat-value')].map((e) => e.textContent.trim())`);
@@ -179,6 +203,19 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   check('recent bills: 5', (await ev(`document.querySelectorAll('#recentBills tr').length`)) === 5);
   await ev(`document.querySelector('.chart-column:last-child').dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))`);
   await shot('dashboard-sample');
+
+  // Reload while invoice files are still being written: the next page carries on.
+  const partWay = (await folderFiles('invoices')).length;
+  check('invoice files still being written', partWay > 0 && partWay < startBills, `${partWay} of ${startBills}`);
+  await nav('/');
+  check('after reload it carries on with the rest', (await fileStatus()).startsWith('Saving invoice files'), await fileStatus());
+  check('every sample bill gets its invoice file', (await waitForInvoices(startBills)).length === startBills);
+  await wait(300);
+  check('done note shown', (await fileStatus()).startsWith('All invoice files saved'), await fileStatus());
+  await wait(3000);
+  check('note goes away', (await fileStatus()) === '');
+  check('folder has billing.db and invoices', (await folderFiles()).join() === 'billing.db,invoices/', (await folderFiles()).join());
+  await ev(`localStorage.removeItem('rb-test-write-delay')`);
   await nav('/products.html');
   check('folder remembered on the next page', (await connectShown()) === '');
 
@@ -317,7 +354,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
 
   // ---- The data folder ----
   const igstId = startBills + 3;
-  const invoiceFiles = await folderFiles('invoices');
+  const invoiceFiles = await waitForInvoices(igstId);
   check('every bill saved as an invoice file', invoiceFiles.length === igstId && invoiceFiles.at(-1) === invoiceName(igstId), invoiceFiles.at(-1));
   check('folder has billing.db, backups and invoices', (await folderFiles()).join() === 'backups/,billing.db,invoices/', (await folderFiles()).join());
   check('daily backup kept', (await folderFiles('backups')).length === 1);
@@ -337,11 +374,19 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await click('button[type=submit]');
   await wait(300);
   check('settings saved', (await text('#message')) === 'Shop details saved');
+  await click('#saveInvoiceFiles');
+  for (let i = 0; i < 100 && !/^\d+ invoice files saved/.test(await text('#message')); i++) await wait(100);
+  check('Save All Invoice Files writes every invoice again', (await text('#message')) === `${igstId} invoice files saved in the invoices folder`, await text('#message'));
+  const rewritten = await ev(`navigator.storage.getDirectory().then((d) => d.getDirectoryHandle('invoices')).then((d) => d.getFileHandle('INV-0001.html')).then((f) => f.getFile()).then((f) => f.text())`);
+  check('rewritten invoice has the new shop address', rewritten.includes('Bihta, Patna, Bihar'));
   await shot('settings');
 
   // Backup through the page's button, then restore through the file box
+  await countDownloads();
   await click('#downloadBackup');
   const backupFile = await downloaded(/^retail-billing-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  await wait(500);
+  check('one click, one download (after saving details twice)', (await ev('window.downloadsStarted')) === 1, String(await ev('window.downloadsStarted')));
   check('backup downloaded', !!backupFile && JSON.parse(fs.readFileSync(backupFile, 'utf8')).bills.length === igstId);
   await set('#shopName', 'Changed Name');
   await click('button[type=submit]');
@@ -367,8 +412,15 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await nav('/reports.html');
   await wait(300);
   check('top products listed', (await ev(`document.querySelectorAll('#topProducts tr').length`)) >= 3);
+  await click('#rangeForm button');
+  await wait(300);
+  await click('#rangeForm button');
+  await wait(300);
+  await countDownloads();
   await click('#downloadCsv');
   const csvFile = await downloaded(/^sales-\d{4}-\d{2}-01-to-\d{4}-\d{2}-\d{2}\.csv$/);
+  await wait(500);
+  check('one click, one download (after showing the report twice)', (await ev('window.downloadsStarted')) === 1, String(await ev('window.downloadsStarted')));
   check('CSV downloaded with this month', !!csvFile && fs.readFileSync(csvFile, 'utf8').trim().split('\r\n').length === startMonth + 3 + 1);
   await shot('reports');
   await set('#from', '2000-01-01');

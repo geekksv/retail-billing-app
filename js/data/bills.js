@@ -92,10 +92,13 @@ export function findBill(q, id) {
   return { ...bill, items };
 }
 
-// The invoice file of a bill, to be written into the data folder.
-export function invoiceFileFor(q, bill) {
+// The invoice files (invoices/INV-0001.html, ...) of every bill whose file name is
+// not in the existing set, ready to be written into the data folder.
+export function invoiceFilesToWrite(q, existing) {
   const shop = q.get('SELECT * FROM settings WHERE id = 1');
-  return { path: `invoices/${bill.invoice_no}.html`, content: invoiceFile(bill, shop) };
+  return q.all('SELECT id, invoice_no FROM bills ORDER BY id')
+    .filter((bill) => !existing.has(`${bill.invoice_no}.html`))
+    .map((bill) => ({ path: `invoices/${bill.invoice_no}.html`, content: invoiceFile(findBill(q, bill.id), shop) }));
 }
 
 // GET /api/bills?date=2026-11-02&search=INV-0001
@@ -123,7 +126,7 @@ export function getBill({ q, params }) {
 }
 
 // POST /api/bills
-export function addBill({ q, now, files, body }) {
+export function addBill({ q, now, body }) {
   const { items: requestedItems, payment_mode: paymentMode } = body;
   const discountPercent = body.discount_percent ?? 0;
   const customerName = String(body.customer_name ?? '').trim();
@@ -150,6 +153,5 @@ export function addBill({ q, now, files, body }) {
     totals
   );
 
-  files.push(invoiceFileFor(q, findBill(q, saved.id)));
   return saved;
 }

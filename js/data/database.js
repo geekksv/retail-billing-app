@@ -2,11 +2,13 @@
 // on it, and writes it back. It works the same in the browser and in the tests;
 // only the "folder" object passed in is different (see js/folder.js).
 import { localDate } from '../format.js';
+import { invoiceFilesToWrite } from './bills.js';
 import { addSampleSales } from './sample.js';
 
 export const DB_FILE = 'billing.db';
 const BACKUP_FOLDER = 'backups';
 const BACKUPS_KEPT = 7;
+export const INVOICE_FOLDER = 'invoices';
 
 // An error whose message is safe to show to the user.
 export function dataError(message, status = 400) {
@@ -81,7 +83,7 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
       const db = new SQL.Database();
       try {
         prepare(db, schemaSql);
-        const context = { q: queries(db), now: now(), files: [] };
+        const context = { q: queries(db), now: now() };
         if (sample) {
           db.exec(seedSql);
           if (sales) addSampleSales(context);
@@ -89,7 +91,6 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
           db.run("INSERT INTO settings (id, shop_name, address, phone, gstin) VALUES (1, 'My Shop', '', '', '')");
         }
         await folder.write(DB_FILE, db.export());
-        for (const file of context.files) await folder.write(file.path, file.content);
       } finally {
         db.close();
       }
@@ -109,10 +110,9 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
     for (const old of backups.slice(0, -BACKUPS_KEPT)) await folder.remove(`${BACKUP_FOLDER}/${old}`);
   }
 
-  // Runs handler({ q, now, files }) on a fresh copy of the database.
+  // Runs handler({ q, now }) on a fresh copy of the database.
   // When change is true and the handler finishes without an error, the database
-  // is written back, followed by any files the handler asked for (invoices).
-  // If the handler throws, nothing is written, so the file stays as it was.
+  // is written back. If the handler throws, nothing is written, so the file stays as it was.
   async function run(handler, { change = false } = {}) {
     return oneAtATime(async () => {
       const bytes = await folder.read(DB_FILE);
@@ -121,15 +121,13 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
       const db = new SQL.Database(bytes);
       try {
         prepare(db, schemaSql);
-        const context = { q: queries(db), now: now(), files: [] };
-        const result = handler(context);
+        const result = handler({ q: queries(db), now: now() });
 
         if (change) {
           await dailyBackup(bytes);
           // The browser writes to a temporary file and swaps it in only when it is
           // complete, so a crash in the middle never leaves a half-written database.
           await folder.write(DB_FILE, db.export());
-          for (const file of context.files) await folder.write(file.path, file.content);
         }
         return result;
       } finally {
@@ -138,5 +136,21 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
     });
   }
 
-  return { hasData, create, run, folderName: folder.name };
+  // Invoice files are not written while a bill is saved: on a real folder the browser
+  // checks every file it writes, which takes a moment per file. Instead the pages call
+  // these two after they open: the first finds the bills whose invoice file is missing
+  // (or all bills, to write them again), the second writes them one by one.
+  async function invoiceFiles({ all = false } = {}) {
+    const existing = new Set(all ? [] : await folder.list(INVOICE_FOLDER));
+    return run(({ q }) => invoiceFilesToWrite(q, existing));
+  }
+
+  async function writeInvoiceFiles(files, onProgress = () => {}) {
+    for (const [index, file] of files.entries()) {
+      await folder.write(file.path, file.content);
+      onProgress(index + 1, files.length);
+    }
+  }
+
+  return { hasData, create, run, invoiceFiles, writeInvoiceFiles, folderName: folder.name };
 }

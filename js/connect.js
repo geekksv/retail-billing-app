@@ -150,7 +150,7 @@ export async function openData() {
 
   for (;;) {
     const store = createStore({ SQL, folder: folderFiles(handle), schemaSql, seedSql });
-    if (await store.hasData()) return { request: createRouter(store), folderName: store.folderName };
+    if (await store.hasData()) return { request: createRouter(store), store, folderName: store.folderName };
     const choice = await askHowToStart(store, store.folderName);
     if (choice !== 'ready') handle = choice; // a different folder was picked
   }

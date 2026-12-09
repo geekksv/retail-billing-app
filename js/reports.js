@@ -57,16 +57,7 @@ function fillTable(id, rows, columns, emptyText, rowHtml) {
 
 document.getElementById('rangeForm').addEventListener('submit', (event) => {
   event.preventDefault();
-  csvButton.addEventListener('click', async () => {
-  showMessage('');
-  try {
-    await download(`/api/reports/sales.csv?${range()}`);
-  } catch (error) {
-    showMessage(error.message);
-  }
-});
-
-loadReport();
+  loadReport();
 });
 
 csvButton.addEventListener('click', async () => {

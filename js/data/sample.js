@@ -1,7 +1,7 @@
 // Sample sales for the sample shop: about five weeks of bills ending today, so every
 // page (dashboard, history, reports) has something to show when the app is tried out.
 // Each bill is saved through the normal addBill(), so its totals are worked out exactly
-// like a real bill and it gets its invoice file. The sales follow a fixed pattern,
+// like a real bill (its invoice file is written later, like for every bill). The sales follow a fixed pattern,
 // so every sample shop looks the same, only moved to the day it was created.
 import { addBill } from './bills.js';
 
@@ -31,7 +31,7 @@ function randomNumbers(seed) {
   };
 }
 
-export function addSampleSales({ q, now, files }) {
+export function addSampleSales({ q, now }) {
   const random = randomNumbers(20);
   const pick = (list) => list[Math.floor(random() * list.length)];
   const between = (low, high) => low + Math.floor(random() * (high - low + 1));
@@ -70,7 +70,6 @@ export function addSampleSales({ q, now, files }) {
       addBill({
         q,
         now: when,
-        files,
         body: {
           customer_name: interstate ? pick(TRADERS) : named ? pick(CUSTOMERS) : '',
           customer_phone: named && random() < 0.6 ? `9${between(100000000, 999999999)}` : '',

@@ -27,6 +27,8 @@ screens. Screenshots are saved in `tests/shots`.
 Chrome is looked for in its usual place on Windows, macOS and Linux; set `CHROME` to its path otherwise.
 Because a test can't click the browser's folder picker, the app uses the browser's own private storage
 as the data folder during this test (see `testMode` in `js/folder.js`). Everything else is the same.
+Writing to a real folder is slower, so for the sample shop the test also makes every file write slow
+(`rb-test-write-delay`) and reloads the page while invoice files are still being written.
 
 ## Manual checks on the live site
 The real folder picker and Chrome's "Allow" question can only be checked by hand:

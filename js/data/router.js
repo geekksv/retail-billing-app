@@ -7,7 +7,7 @@ import { dataError } from './database.js';
 import { addProduct, deleteProduct, listProducts, updateProduct } from './products.js';
 import { salesCsv, salesReport } from './reports.js';
 import {
-  backupFile, getSettings, restoreBackup, saveInvoiceFiles, saveSettings,
+  backupFile, getSettings, restoreBackup, saveSettings,
 } from './settings.js';
 
 const ROUTES = [
@@ -25,7 +25,6 @@ const ROUTES = [
   ['PUT', '/api/settings', saveSettings],
   ['GET', '/api/settings/backup', backupFile],
   ['POST', '/api/settings/restore', restoreBackup],
-  ['POST', '/api/settings/invoice-files', saveInvoiceFiles],
 ];
 
 // Matches "/api/products/5" against "/api/products/:id" and returns { id: '5' }.

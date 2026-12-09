@@ -54,7 +54,7 @@ A folder inside Google Drive or OneDrive on the computer is also backed up onlin
 | Keshav Kumar | Data layer, data folder, hosting | `js/data/*` (products, bills, dashboard, reports, settings, router), `js/data/database.js`, `js/folder.js`, `js/connect.js`, `js/api.js`, GitHub Pages |
 | Deepak Kumar | New Bill screen, Settings page | `billing.html`, `js/billing.js`, `js/calc.js`, `settings.html`, `js/settings.js` |
 | Gautam Kumar | Products, Dashboard, Reports page, design, installable app | `products.html`, `js/products.js`, `index.html`, `js/dashboard.js`, `reports.html`, `js/reports.js`, `css/style.css`, `manifest.json`, `sw.js` |
-| Gyanshu Kumar | Sales History, Invoice, testing | `history.html`, `js/history.js`, `invoice.html`, `js/invoice.js`, `js/invoice-template.js`, `tests/*` |
+| Gyanshu Kumar | Sales History, Invoice, invoice files, testing | `history.html`, `js/history.js`, `invoice.html`, `js/invoice.js`, `js/invoice-template.js`, `js/invoice-files.js`, `tests/*` |
 | Harsh Kumar | Database, backup and restore | `db/schema.sql`, `db/seed.sql`, `js/data/backup.js` |
 
 ## How it works
@@ -67,6 +67,11 @@ The pages ask for data with addresses like `GET /api/products` or `POST /api/bil
 4. if something changed, writes the file back. The browser writes to a temporary file first and
    only then replaces `billing.db`, so the file is never left half-written. If the request fails,
    nothing is written.
+
+Invoice files are written separately, in the background (`js/invoice-files.js`): in a real folder the
+browser checks every file it writes, which takes a moment per file. So saving a bill only writes
+`billing.db`, and every page, when it opens, writes the invoice files that are still missing, showing a
+small note while it works. If the page is closed half-way, the next page carries on.
 
 `js/calc.js` holds the billing formula. The New Bill page and the data layer both use it, so the live
 total always matches the saved bill. All money is stored as whole paise (Rs 10.50 is stored as 1050).

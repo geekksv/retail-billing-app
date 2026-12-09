@@ -634,6 +634,22 @@ tr.low-stock td {
   margin-top: 16px;
 }
 
+/* Note at the bottom while invoice files are saved in the background */
+.file-status {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  z-index: 5;
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  transform: translateX(-50%);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: 0 4px 12px rgba(28, 38, 36, 0.12);
+  font-size: 13px;
+}
+
 /* Small screens */
 @media (max-width: 800px) {
   main {
@@ -706,7 +722,8 @@ tr.low-stock td {
   }
 
   .no-print,
-  .connect {
+  .connect,
+  .file-status {
     display: none !important;
   }
 
