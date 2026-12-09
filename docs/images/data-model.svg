@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>Database tables: products, bills, bill_items and settings. All money is stored in paise.</title>
+  <rect width="1200" height="500" fill="#ffffff"/>
+  <g font-size="14" fill="#1c2624">
+    <!-- products -->
+    <rect x="30" y="40" width="270" height="300" rx="10" fill="#ffffff" stroke="#0f6b5c" stroke-width="2"/>
+    <path d="M30 50 a10 10 0 0 1 10 -10 h250 a10 10 0 0 1 10 10 v30 h-270 z" fill="#0f6b5c"/>
+    <text x="48" y="67" font-size="17" font-weight="700" fill="#fff">products</text>
+    <text x="48" y="106"><tspan font-weight="700">id</tspan>  <tspan fill="#0f6b5c" font-size="12">PK</tspan></text>
+    <text x="48" y="134">name</text><text x="282" y="134" text-anchor="end" fill="#5f6e6a">text</text>
+    <text x="48" y="162">category</text><text x="282" y="162" text-anchor="end" fill="#5f6e6a">text</text>
+    <text x="48" y="190">price</text><text x="282" y="190" text-anchor="end" fill="#5f6e6a">paise</text>
+    <text x="48" y="218">gst_percent</text><text x="282" y="218" text-anchor="end" fill="#5f6e6a">0–100</text>
+    <text x="48" y="246">stock</text><text x="282" y="246" text-anchor="end" fill="#5f6e6a">≥ 0 (CHECK)</text>
+    <text x="48" y="274">low_stock_limit</text><text x="282" y="274" text-anchor="end" fill="#5f6e6a">whole number</text>
+    <text x="48" y="302">is_active</text><text x="282" y="302" text-anchor="end" fill="#5f6e6a">0 = deleted</text>
+
+    <!-- bill_items -->
+    <rect x="420" y="40" width="300" height="272" rx="10" fill="#ffffff" stroke="#0f6b5c" stroke-width="2"/>
+    <path d="M420 50 a10 10 0 0 1 10 -10 h280 a10 10 0 0 1 10 10 v30 h-300 z" fill="#0f6b5c"/>
+    <text x="438" y="67" font-size="17" font-weight="700" fill="#fff">bill_items</text>
+    <text x="438" y="106"><tspan font-weight="700">id</tspan>  <tspan fill="#0f6b5c" font-size="12">PK</tspan></text>
+    <text x="438" y="134">bill_id</text><text x="702" y="134" text-anchor="end" fill="#0f6b5c" font-size="12">FK → bills</text>
+    <text x="438" y="162">product_id</text><text x="702" y="162" text-anchor="end" fill="#0f6b5c" font-size="12">FK → products</text>
+    <text x="438" y="190">product_name</text><text x="702" y="190" text-anchor="end" fill="#5f6e6a">copied</text>
+    <text x="438" y="218">price, gst_percent</text><text x="702" y="218" text-anchor="end" fill="#5f6e6a">copied</text>
+    <text x="438" y="246">quantity</text><text x="702" y="246" text-anchor="end" fill="#5f6e6a">&gt; 0 (CHECK)</text>
+    <text x="438" y="274">line_total</text><text x="702" y="274" text-anchor="end" fill="#5f6e6a">price × qty</text>
+
+    <!-- bills -->
+    <rect x="840" y="40" width="330" height="420" rx="10" fill="#ffffff" stroke="#0f6b5c" stroke-width="2"/>
+    <path d="M840 50 a10 10 0 0 1 10 -10 h310 a10 10 0 0 1 10 10 v30 h-330 z" fill="#0f6b5c"/>
+    <text x="858" y="67" font-size="17" font-weight="700" fill="#fff">bills</text>
+    <text x="858" y="106"><tspan font-weight="700">id</tspan>  <tspan fill="#0f6b5c" font-size="12">PK</tspan></text>
+    <text x="858" y="134">invoice_no</text><text x="1152" y="134" text-anchor="end" fill="#5f6e6a">INV-0001, unique</text>
+    <text x="858" y="162">created_at</text><text x="1152" y="162" text-anchor="end" fill="#5f6e6a">local date + time</text>
+    <text x="858" y="190">customer_name, customer_phone</text>
+    <text x="858" y="218">payment_mode</text><text x="1152" y="218" text-anchor="end" fill="#5f6e6a">Cash / UPI / Card</text>
+    <text x="858" y="246">discount_percent</text>
+    <text x="858" y="274">is_interstate</text><text x="1152" y="274" text-anchor="end" fill="#5f6e6a">1 = IGST</text>
+    <text x="858" y="302">subtotal</text><text x="1152" y="302" text-anchor="end" fill="#5f6e6a">paise</text>
+    <text x="858" y="330">discount_amount</text><text x="1152" y="330" text-anchor="end" fill="#5f6e6a">paise</text>
+    <text x="858" y="358">cgst, sgst, igst</text><text x="1152" y="358" text-anchor="end" fill="#5f6e6a">paise</text>
+    <text x="858" y="386">grand_total</text><text x="1152" y="386" text-anchor="end" fill="#5f6e6a">paise</text>
+    <text x="1005" y="434" text-anchor="middle" font-size="12.5" fill="#5f6e6a">totals worked out again when saving</text>
+
+    <!-- settings -->
+    <rect x="30" y="370" width="270" height="110" rx="10" fill="#ffffff" stroke="#5f6e6a" stroke-width="2"/>
+    <path d="M30 380 a10 10 0 0 1 10 -10 h250 a10 10 0 0 1 10 10 v30 h-270 z" fill="#5f6e6a"/>
+    <text x="48" y="397" font-size="17" font-weight="700" fill="#fff">settings</text>
+    <text x="48" y="436">shop_name, address, phone, gstin</text>
+    <text x="48" y="462" fill="#5f6e6a">one row, printed on invoices</text>
+  </g>
+
+  <!-- relations -->
+  <g stroke="#0a5245" stroke-width="2.5" fill="none">
+    <line x1="420" y1="157" x2="300" y2="157"/>
+    <line x1="720" y1="129" x2="840" y2="129"/>
+  </g>
+  <g font-size="13" fill="#0a5245" font-weight="700">
+    <text x="306" y="149">1</text><text x="404" y="149">n</text>
+    <text x="726" y="121">n</text><text x="826" y="121">1</text>
+  </g>
+  <text x="570" y="350" text-anchor="middle" font-size="14" fill="#1c2624">Name, price and GST are copied into each bill item,</text>
+  <text x="570" y="372" text-anchor="middle" font-size="14" fill="#1c2624">so old invoices never change when a product is edited.</text>
+  <text x="570" y="412" text-anchor="middle" font-size="14" font-weight="700" fill="#0f6b5c">All money in whole paise: ₹10.50 is stored as 1050</text>
+</svg>

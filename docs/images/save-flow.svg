@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="340" viewBox="0 0 1200 340" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>How a change is saved safely: one at a time, inside a transaction, and the file is replaced only when the new copy is complete</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#0a5245"/>
+    </marker>
+    <marker id="arrowRed" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b3261e"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="340" fill="#ffffff"/>
+  <text x="30" y="40" font-size="20" font-weight="700" fill="#1c2624">Saving a bill (or any change)</text>
+
+  <g font-size="15" text-anchor="middle">
+    <g>
+      <rect x="30" y="66" width="200" height="120" rx="12" fill="#e1f3ec" stroke="#0f6b5c" stroke-width="2"/>
+      <circle cx="58" cy="94" r="16" fill="#0f6b5c"/><text x="58" y="100" fill="#fff" font-weight="700">1</text>
+      <text x="130" y="128" font-weight="700" fill="#1c2624">Wait for its turn</text>
+      <text x="130" y="152" font-size="13" fill="#5f6e6a">one save at a time,</text>
+      <text x="130" y="170" font-size="13" fill="#5f6e6a">even across tabs</text>
+    </g>
+    <line x1="232" y1="126" x2="258" y2="126" stroke="#0a5245" stroke-width="3" marker-end="url(#arrow)"/>
+    <g>
+      <rect x="262" y="66" width="200" height="120" rx="12" fill="#e1f3ec" stroke="#0f6b5c" stroke-width="2"/>
+      <circle cx="290" cy="94" r="16" fill="#0f6b5c"/><text x="290" y="100" fill="#fff" font-weight="700">2</text>
+      <text x="362" y="128" font-weight="700" fill="#1c2624">Read billing.db</text>
+      <text x="362" y="152" font-size="13" fill="#5f6e6a">the latest copy,</text>
+      <text x="362" y="170" font-size="13" fill="#5f6e6a">open it with SQLite</text>
+    </g>
+    <line x1="464" y1="126" x2="490" y2="126" stroke="#0a5245" stroke-width="3" marker-end="url(#arrow)"/>
+    <g>
+      <rect x="494" y="66" width="200" height="120" rx="12" fill="#e1f3ec" stroke="#0f6b5c" stroke-width="2"/>
+      <circle cx="522" cy="94" r="16" fill="#0f6b5c"/><text x="522" y="100" fill="#fff" font-weight="700">3</text>
+      <text x="594" y="128" font-weight="700" fill="#1c2624">Check and save</text>
+      <text x="594" y="152" font-size="13" fill="#5f6e6a">prices from the database,</text>
+      <text x="594" y="170" font-size="13" fill="#5f6e6a">BEGIN ... COMMIT</text>
+    </g>
+    <line x1="696" y1="126" x2="722" y2="126" stroke="#0a5245" stroke-width="3" marker-end="url(#arrow)"/>
+    <g>
+      <rect x="726" y="66" width="200" height="120" rx="12" fill="#e1f3ec" stroke="#0f6b5c" stroke-width="2"/>
+      <circle cx="754" cy="94" r="16" fill="#0f6b5c"/><text x="754" y="100" fill="#fff" font-weight="700">4</text>
+      <text x="826" y="128" font-weight="700" fill="#1c2624">Write a new copy</text>
+      <text x="826" y="152" font-size="13" fill="#5f6e6a">to a temporary file,</text>
+      <text x="826" y="170" font-size="13" fill="#5f6e6a">then swap it in</text>
+    </g>
+    <line x1="928" y1="126" x2="954" y2="126" stroke="#0a5245" stroke-width="3" marker-end="url(#arrow)"/>
+    <g>
+      <rect x="958" y="66" width="212" height="120" rx="12" fill="#0f6b5c"/>
+      <text x="1064" y="118" font-weight="700" fill="#ffffff" font-size="17">Saved</text>
+      <text x="1064" y="146" font-size="13" fill="#d9eee9">invoice file is written</text>
+      <text x="1064" y="164" font-size="13" fill="#d9eee9">in the background</text>
+    </g>
+  </g>
+
+  <!-- failure path -->
+  <path d="M594 188 V240 H220" fill="none" stroke="#b3261e" stroke-width="2.5" stroke-dasharray="0" marker-end="url(#arrowRed)"/>
+  <rect x="30" y="214" width="186" height="54" rx="10" fill="#fbe6e4" stroke="#b3261e"/>
+  <text x="123" y="238" text-anchor="middle" font-size="15" font-weight="700" fill="#b3261e">Nothing written</text>
+  <text x="123" y="257" text-anchor="middle" font-size="12.5" fill="#7a1a14">billing.db unchanged</text>
+  <text x="608" y="230" font-size="13" fill="#b3261e">wrong input, not enough stock, any error → ROLLBACK</text>
+
+  <text x="30" y="306" font-size="14" fill="#1c2624"><tspan font-weight="700">Daily backup:</tspan> before the first change of each day, the old billing.db is copied to backups/ (last 7 days are kept).</text>
+  <text x="30" y="328" font-size="14" fill="#1c2624"><tspan font-weight="700">Why it matters:</tspan> a crash, a closed tab or two open tabs can never leave half a bill or a broken file behind.</text>
+</svg>
