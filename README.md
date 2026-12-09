@@ -5,7 +5,7 @@
 **GST billing, stock and sales reports for a small shop: it runs in the browser and keeps every bill in a folder on the shop's own computer.**
 
 [![Live app](https://img.shields.io/badge/live-geekksv.github.io%2Fretail--billing--app-0f6b5c?style=flat-square)](https://geekksv.github.io/retail-billing-app/)
-[![Tests](https://img.shields.io/badge/automated%20checks-256%20passing-0f6b5c?style=flat-square)](#testing)
+[![Tests](https://img.shields.io/badge/automated%20checks-260%20passing-0f6b5c?style=flat-square)](#testing)
 [![No server](https://img.shields.io/badge/server-none-5f6e6a?style=flat-square)](#how-it-works)
 [![SQLite](https://img.shields.io/badge/database-SQLite%20(sql.js)-5f6e6a?style=flat-square)](https://github.com/sql-js/sql.js)
 
@@ -172,8 +172,8 @@ All checks pass, including a full browser run against the live website.
 | `tests/data-basic.test.js` | Products, billing maths, stock limits, history, dashboard, wrong inputs | 40 |
 | `tests/data-endsem.test.js` | IGST, sales report, CSV, settings, backup and restore | 45 |
 | `tests/data-folder.test.js` | Failed saves leave the file untouched, invoice files, daily backups, two tabs saving at once, old databases, the sample shop's sales, every dashboard figure, the site files | 69 |
-| `tests/browser.test.js` | The real pages in headless Chrome: connect screens, forms, downloads, the folder's files, slow-folder writes with a reload half-way, phone-size screens | 102 |
-| | **Total** | **256** |
+| `tests/browser.test.js` | The real pages in headless Chrome: connect screens, forms, downloads, the folder's files, slow-folder writes with a reload half-way, phone-size screens, the welcome page | 106 |
+| | **Total** | **260** |
 
 ```bash
 npm test                     # data checks (Node.js 24+, nothing to install)
