@@ -5,6 +5,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createStore } from '../js/data/database.js';
 import { createRouter } from '../js/data/router.js';
+import { calculateBill } from '../js/calc.js';
+import { localDate } from '../js/format.js';
 import { SQL, check, diskFolder, finish, newShop, schemaSql, seedSql, tempFolder } from './helpers.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -135,6 +137,56 @@ check('invoice files can be written again', rebuilt.data.count === 1 && exists(d
   check('old database opens and old bill is unchanged', oldBill.grand_total === 5800 && oldBill.igst === 0 && oldBill.is_interstate === 0);
   const newBill = await oldCall('POST', '/api/bills', { payment_mode: 'Card', is_interstate: true, items: [{ product_id: 2, quantity: 1 }] });
   check('IGST bill can be saved in an old database', newBill.invoice_no === 'INV-0002' && (await oldCall('GET', '/api/bills/2')).igst === 280);
+}
+
+// ---- Sample shop with five weeks of sales ----
+{
+  const now = new Date(2026, 11, 20, 18, 30, 0);
+  const shop = tempFolder();
+  const store = createStore({ SQL, folder: diskFolder(shop), schemaSql, seedSql, now: () => now });
+  await store.create({ sample: true, sales: true });
+  const sample = createRouter(store);
+  const bills = await sample('GET', '/api/bills');
+  const days = new Set(bills.map((bill) => bill.created_at.slice(0, 10)));
+  check('sample shop has many bills', bills.length > 150, `${bills.length}`);
+  check('sample sales on every one of the last 35 days', days.size === 35 && [...days].sort()[0] === '2026-11-16' && [...days].sort().at(-1) === '2026-12-20', `${days.size} days`);
+  check('no sample bill is in the future', bills.every((bill) => bill.created_at <= '2026-12-20 18:30:00'));
+  check('every sample bill has an invoice file', fs.readdirSync(path.join(shop, 'invoices')).length === bills.length);
+  const products = await sample('GET', '/api/products');
+  const seedStock = { 'Toned Milk 1L': 40, 'Sunflower Oil 1L': 4, 'Chocolate Biscuits': 3, 'Bath Soap 100g': 35 };
+  check('stock left is the sample stock', Object.entries(seedStock).every(([name, stock]) => products.find((p) => p.name === name).stock === stock));
+  let wrong = 0;
+  for (const { id } of bills) {
+    const bill = await sample('GET', `/api/bills/${id}`);
+    const totals = calculateBill(bill.items, bill.discount_percent, bill.is_interstate === 1);
+    if (totals.grand_total !== bill.grand_total || totals.cgst !== bill.cgst || totals.igst !== bill.igst) wrong++;
+  }
+  check('every sample bill adds up exactly', wrong === 0, `${wrong} wrong`);
+  check('sample has local and interstate bills, all payment modes', bills.some((b) => b.is_interstate) && bills.some((b) => !b.is_interstate) && new Set(bills.map((b) => b.payment_mode)).size === 3);
+  const again = tempFolder();
+  await createStore({ SQL, folder: diskFolder(again), schemaSql, seedSql, now: () => now }).create({ sample: true, sales: true });
+  check('sample sales are the same every time', read(again, 'billing.db').equals(read(shop, 'billing.db')));
+
+  // Dashboard numbers on the sample shop
+  const dash = await sample('GET', '/api/dashboard');
+  const sum = (list, key) => list.reduce((total, row) => total + row[key], 0);
+  const monthBills = bills.filter((b) => b.created_at >= '2026-12-01');
+  check('dashboard all time = all bills', dash.all_time.bill_count === bills.length && dash.all_time.sales_total === sum(bills, 'grand_total'));
+  check('dashboard this month = bills since the 1st', dash.this_month.bill_count === monthBills.length && dash.this_month.sales_total === sum(monthBills, 'grand_total') && dash.this_month.from === '2026-12-01');
+  check('dashboard GST this month', dash.this_month.gst === monthBills.reduce((t, b) => t + b.cgst + b.sgst + b.igst, 0));
+  check('dashboard today and yesterday', dash.today.bill_count === bills.filter((b) => b.created_at.startsWith('2026-12-20')).length && dash.yesterday.bill_count === bills.filter((b) => b.created_at.startsWith('2026-12-19')).length);
+  check('chart: 14 days in order, ending today', dash.last_days.length === 14 && dash.last_days[0].day === '2026-12-07' && dash.last_days[13].day === '2026-12-20');
+  check('chart days add up', sum(dash.last_days, 'bill_count') === bills.filter((b) => b.created_at >= '2026-12-07').length);
+  check('payment modes add up to the month', sum(dash.payment_modes, 'sales_total') === dash.this_month.sales_total);
+  check('top 5 products, biggest sales first', dash.top_products.length === 5 && dash.top_products.every((p, i, all) => i === 0 || all[i - 1].amount >= p.amount));
+  check('stock value = price x stock', dash.stock.stock_value === products.reduce((t, p) => t + p.price * p.stock, 0) && dash.stock.product_count === 12 && dash.stock.out_of_stock === 0);
+  check('2 low-stock items', dash.low_stock.length === 2);
+}
+{
+  const { call: emptyCall } = await newShop({ sample: false });
+  const dash = (await emptyCall('/api/dashboard')).data;
+  check('empty shop dashboard: zeros, 14 empty chart days', dash.all_time.bill_count === 0 && dash.all_time.first_bill === null && dash.last_days.length === 14 && dash.last_days.every((d) => d.sales_total === 0) && dash.stock.stock_value === 0);
+  check('empty shop dashboard date is today', dash.last_days[13].day === localDate(new Date()));
 }
 
 // ---- Site files (what GitHub Pages serves) ----

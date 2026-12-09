@@ -2,6 +2,7 @@
 // on it, and writes it back. It works the same in the browser and in the tests;
 // only the "folder" object passed in is different (see js/folder.js).
 import { localDate } from '../format.js';
+import { addSampleSales } from './sample.js';
 
 export const DB_FILE = 'billing.db';
 const BACKUP_FOLDER = 'backups';
@@ -72,19 +73,23 @@ export function createStore({ SQL, folder, schemaSql, seedSql, now = () => new D
     return (await folder.read(DB_FILE)) !== null;
   }
 
-  // Starts a new shop in an empty folder, with or without the sample products.
-  async function create({ sample }) {
+  // Starts a new shop in an empty folder: empty, with the sample products, or with
+  // the sample products and about five weeks of sample sales (for trying the app).
+  async function create({ sample = false, sales = false } = {}) {
     return oneAtATime(async () => {
       if (await hasData()) throw dataError('This folder already has shop data');
       const db = new SQL.Database();
       try {
         prepare(db, schemaSql);
+        const context = { q: queries(db), now: now(), files: [] };
         if (sample) {
           db.exec(seedSql);
+          if (sales) addSampleSales(context);
         } else {
           db.run("INSERT INTO settings (id, shop_name, address, phone, gstin) VALUES (1, 'My Shop', '', '', '')");
         }
         await folder.write(DB_FILE, db.export());
+        for (const file of context.files) await folder.write(file.path, file.content);
       } finally {
         db.close();
       }

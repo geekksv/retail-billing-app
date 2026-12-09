@@ -2,7 +2,7 @@
 // internet once opened, and can be installed. The shop's data is never here: it is
 // always read from the data folder.
 // Paths are relative, because on GitHub Pages the app lives at /<repository-name>/.
-const CACHE = 'retail-billing-v2';
+const CACHE = 'retail-billing-v3';
 const FILES = [
   './', './index.html', './billing.html', './products.html', './history.html', './invoice.html',
   './reports.html', './settings.html', './css/style.css', './manifest.json',
@@ -12,7 +12,7 @@ const FILES = [
   './js/billing.js', './js/dashboard.js', './js/history.js', './js/invoice.js', './js/products.js',
   './js/reports.js', './js/settings.js',
   './js/data/backup.js', './js/data/bills.js', './js/data/dashboard.js', './js/data/database.js',
-  './js/data/products.js', './js/data/reports.js', './js/data/router.js', './js/data/settings.js',
+  './js/data/products.js', './js/data/reports.js', './js/data/router.js', './js/data/sample.js', './js/data/settings.js',
 ];
 
 self.addEventListener('install', (event) => {

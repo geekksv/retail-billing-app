@@ -44,6 +44,11 @@ function screen({ title, text, buttons = [] }) {
       message.textContent = '';
       message.className = 'message';
       overlay.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+      const { busy } = buttons[clicked.dataset.index];
+      if (busy) {
+        message.textContent = busy;
+        message.className = 'message success';
+      }
 
       try {
         const result = await buttons[clicked.dataset.index].action();
@@ -54,6 +59,8 @@ function screen({ title, text, buttons = [] }) {
         }
       } catch (error) {
         // AbortError means the user closed the folder picker: nothing to show.
+        message.textContent = '';
+        message.className = 'message';
         if (error.name !== 'AbortError') {
           message.textContent = error.message;
           message.className = 'message error';
@@ -104,9 +111,14 @@ function askHowToStart(store, folderName) {
   return screen({
     title: 'Start your shop',
     text: `<p>The folder <strong>${esc(folderName)}</strong> has no shop data yet. How do you want to start?</p>
-           <p class="hint">Sample products are useful to try the app. You can delete them later.</p>`,
+           <p class="hint">The sample shop has 12 products and five weeks of sales, so you can try every page.
+              For your real shop, start empty.</p>`,
     buttons: [
-      { label: 'Start with sample products', action: () => store.create({ sample: true }).then(() => 'ready') },
+      {
+        label: 'Try the sample shop',
+        busy: 'Creating the sample shop...',
+        action: () => store.create({ sample: true, sales: true }).then(() => 'ready'),
+      },
       { label: 'Start with an empty shop', secondary: true, action: () => store.create({ sample: false }).then(() => 'ready') },
       { label: 'Choose a different folder', secondary: true, action: () => pickFolder() },
     ],

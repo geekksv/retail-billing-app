@@ -126,6 +126,8 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   const set = (sel, value) => ev(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); e.value = ${JSON.stringify(value)}; e.dispatchEvent(new Event('input', {bubbles:true})); e.dispatchEvent(new Event('change', {bubbles:true})); })()`);
   const click = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).click()`);
   const text = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).textContent.trim()`);
+  // Asks the app's data layer directly, the same way the pages do.
+  const appData = (url) => ev(`import(new URL('js/api.js', location.href)).then((m) => m.api(${JSON.stringify(url)}))`);
   const enter = (sel) => ev(`document.querySelector(${JSON.stringify(sel)}).dispatchEvent(new KeyboardEvent('keydown', {key:'Enter', bubbles:true}))`);
 
   await setSize(1280);
@@ -144,11 +146,39 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await connectClick('Choose folder');
   check('empty folder asks how to start', (await connectWait('Start your shop')) === 'Start your shop', await connectShown());
   await shot('connect-start');
-  await connectClick('Start with sample products');
+  const creating = Date.now();
+  await connectClick('Try the sample shop');
   await settle();
   check('connect screen closes', (await connectShown()) === '');
-  check('dashboard loads after connecting', (await text('#todayBills')) === '0' && (await text('#lowStockCount')) === '2');
-  check('billing.db created in the folder', (await folderFiles()).join() === 'billing.db', (await folderFiles()).join());
+  console.log(`      (sample shop created in ${Date.now() - creating} ms)`);
+
+  // The sample shop comes with about five weeks of sales. Later checks count from here.
+  const start = await appData('/api/dashboard');
+  const startBills = start.all_time.bill_count;
+  const startToday = start.today.bill_count;
+  const startMonth = start.this_month.bill_count;
+  const invoiceName = (n) => `INV-${String(n).padStart(4, '0')}.html`;
+  check('sample shop has five weeks of sales', startBills > 150 && startToday >= 1 && start.all_time.first_bill.slice(0, 10) < start.last_days[0].day, `${startBills} bills, ${startToday} today`);
+  check('billing.db and invoices created in the folder', (await folderFiles()).join() === 'billing.db,invoices/', (await folderFiles()).join());
+  check('every sample bill has an invoice file', (await folderFiles('invoices')).length === startBills);
+
+  // ---- Dashboard ----
+  const tiles = await ev(`[...document.querySelectorAll('.stats .stat-value')].map((e) => e.textContent.trim())`);
+  check('8 stat tiles, all filled', tiles.length === 8 && tiles.every((value) => value && value !== '-'), tiles.join(' | '));
+  check('low-stock tile is 2', (await text('#lowStockCount')) === '2');
+  check('bills today shown', (await text('#todayBills')) === String(startToday));
+  check('average bill = all-time sales / bills', (await text('#averageBill')) === await ev(`'₹' + (Math.round(${start.all_time.sales_total} / ${startBills}) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })`));
+  check('chart has 14 days', (await ev(`document.querySelectorAll('#salesChart .chart-column').length`)) === 14 && (await ev(`document.querySelectorAll('#salesChart .chart-labels span').length`)) === 14);
+  check('chart bars fit inside the chart', await ev(`[...document.querySelectorAll('.chart-bar')].every((bar) => bar.offsetHeight <= bar.parentElement.offsetHeight && bar.offsetHeight > 0)`));
+  check('chart labels the best day only', (await ev(`document.querySelectorAll('#salesChart .chart-value').length`)) === 1);
+  await ev(`document.querySelector('.chart-column:last-child').dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))`);
+  const tip = await ev(`(() => { const t = document.querySelector('.chart-tip'); return t.hidden ? '' : t.textContent; })()`);
+  check('hovering a day shows its sales and bills', tip.includes('₹') && tip.includes(`${startToday} bill`), tip);
+  check('top products this month', (await ev(`document.querySelectorAll('#topProducts tr').length`)) === 5);
+  check('payment modes this month add up to 100%', await ev(`(() => { const s = [...document.querySelectorAll('.meter-note')].map((e) => parseInt(e.textContent)); return s.length >= 2 && Math.abs(s.reduce((a, b) => a + b, 0) - 100) <= 2; })()`));
+  check('recent bills: 5', (await ev(`document.querySelectorAll('#recentBills tr').length`)) === 5);
+  await ev(`document.querySelector('.chart-column:last-child').dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }))`);
+  await shot('dashboard-sample');
   await nav('/products.html');
   check('folder remembered on the next page', (await connectShown()) === '');
 
@@ -242,7 +272,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   }
 
   await nav('/history.html');
-  check('history shows 2 bills', (await ev(`document.querySelectorAll('#billRows tr').length`)) === 2);
+  check('history shows the 2 new bills too', (await ev(`document.querySelectorAll('#billRows tr').length`)) === startBills + 2);
   await set('#search', 'Asha');
   await wait(300);
   check('history search', (await ev(`document.querySelectorAll('#billRows tr').length`)) === 1);
@@ -251,7 +281,8 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await shot('history');
 
   await nav('/');
-  check('dashboard bills today', (await text('#todayBills')) === '2'); check('all-time matches today', (await text('#allTimeSales')) === (await text('#todaySales')), await text('#allTimeSales'));
+  check('dashboard bills today', (await text('#todayBills')) === String(startToday + 2), await text('#todayBills'));
+  check('dashboard all-time bill count', (await text('#allTimeNote')).startsWith(`${(startBills + 2).toLocaleString('en-IN')} bills`), await text('#allTimeNote'));
   await shot('dashboard');
 
   await nav('/invoice.html');
@@ -285,12 +316,13 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await shot('invoice-igst');
 
   // ---- The data folder ----
+  const igstId = startBills + 3;
   const invoiceFiles = await folderFiles('invoices');
-  check('every bill saved as an invoice file', invoiceFiles.join() === 'INV-0001.html,INV-0002.html,INV-0003.html', invoiceFiles.join());
+  check('every bill saved as an invoice file', invoiceFiles.length === igstId && invoiceFiles.at(-1) === invoiceName(igstId), invoiceFiles.at(-1));
   check('folder has billing.db, backups and invoices', (await folderFiles()).join() === 'backups/,billing.db,invoices/', (await folderFiles()).join());
   check('daily backup kept', (await folderFiles('backups')).length === 1);
-  const invoiceFile = await ev(`navigator.storage.getDirectory().then((d) => d.getDirectoryHandle('invoices')).then((d) => d.getFileHandle('INV-0003.html')).then((f) => f.getFile()).then((f) => f.text())`);
-  check('invoice file has the IGST bill', invoiceFile.includes('INV-0003') && invoiceFile.includes('Ravi Traders') && invoiceFile.includes('IGST') && invoiceFile.includes('₹212.40'));
+  const invoiceFile = await ev(`navigator.storage.getDirectory().then((d) => d.getDirectoryHandle('invoices')).then((d) => d.getFileHandle('${invoiceName(igstId)}')).then((f) => f.getFile()).then((f) => f.text())`);
+  check('invoice file has the IGST bill', invoiceFile.includes(invoiceName(igstId).replace('.html', '')) && invoiceFile.includes('Ravi Traders') && invoiceFile.includes('IGST') && invoiceFile.includes('₹212.40'));
 
   // Settings
   await nav('/settings.html');
@@ -310,7 +342,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   // Backup through the page's button, then restore through the file box
   await click('#downloadBackup');
   const backupFile = await downloaded(/^retail-billing-backup-\d{4}-\d{2}-\d{2}\.json$/);
-  check('backup downloaded', !!backupFile && JSON.parse(fs.readFileSync(backupFile, 'utf8')).bills.length === 3);
+  check('backup downloaded', !!backupFile && JSON.parse(fs.readFileSync(backupFile, 'utf8')).bills.length === igstId);
   await set('#shopName', 'Changed Name');
   await click('button[type=submit]');
   await wait(300);
@@ -318,26 +350,26 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   const { nodeId } = (await send('DOM.querySelector', { nodeId: root.nodeId, selector: '#restoreFile' })).result;
   await send('DOM.setFileInputFiles', { nodeId, files: [backupFile] });
   await wait(800);
-  check('restore through page', (await text('#message')).startsWith('Backup restored: 13 products and 3 bills'), await text('#message'));
+  check('restore through page', (await text('#message')).startsWith(`Backup restored: 13 products and ${igstId} bills`), await text('#message'));
   check('shop name back after restore', (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
 
   // New invoice header uses the saved details
-  await nav('/invoice.html?id=3');
+  await nav(`/invoice.html?id=${igstId}`);
   check('invoice shows new address', (await text('#invoice')).includes('Bihta, Patna, Bihar'));
 
   // Reports
   await nav('/reports.html');
   await wait(300);
-  check('report bills = 3', (await text('#billCount')) === '3', await text('#billCount'));
+  check('report bills = this month', (await text('#billCount')) === String(startMonth + 3), await text('#billCount'));
   const reportTotal = await text('#totalSales');
   await nav('/');
-  check('report total = dashboard all-time', (await text('#allTimeSales')) === reportTotal, reportTotal);
+  check('report total = dashboard this month', (await text('#monthSales')) === reportTotal, reportTotal);
   await nav('/reports.html');
   await wait(300);
   check('top products listed', (await ev(`document.querySelectorAll('#topProducts tr').length`)) >= 3);
   await click('#downloadCsv');
   const csvFile = await downloaded(/^sales-\d{4}-\d{2}-01-to-\d{4}-\d{2}-\d{2}\.csv$/);
-  check('CSV downloaded with this month', !!csvFile && fs.readFileSync(csvFile, 'utf8').trim().split('\r\n').length === 4);
+  check('CSV downloaded with this month', !!csvFile && fs.readFileSync(csvFile, 'utf8').trim().split('\r\n').length === startMonth + 3 + 1);
   await shot('reports');
   await set('#from', '2000-01-01');
   await set('#to', '2000-01-31');
@@ -360,13 +392,17 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
 
   // Phone width
   await setSize(390, 844);
-  for (const page of ['/', '/billing.html', '/products.html', '/history.html', '/invoice.html?id=1', '/reports.html', '/settings.html', '/invoice.html?id=3']) {
+  const phonePages = {
+    dashboard: '/', billing: '/billing.html', products: '/products.html', history: '/history.html',
+    invoice: '/invoice.html?id=1', reports: '/reports.html', settings: '/settings.html', 'invoice-igst': `/invoice.html?id=${igstId}`,
+  };
+  for (const [name, page] of Object.entries(phonePages)) {
     await nav(page);
     const [scroll, client] = await ev('[document.documentElement.scrollWidth, document.documentElement.clientWidth]');
     check(`no sideways scroll at phone width ${page}`, scroll <= client, `${scroll}/${client}`);
     const clipped = await ev(`[...document.querySelectorAll('.invoice .table-wrap')].some((e) => e.scrollWidth > e.clientWidth)`);
     check(`invoice table fits ${page}`, !clipped);
-    await shot('phone-' + (page.replace(/\W/g, '').replace('html', '').replace('id1', '').replace('id3', '-igst') || 'dashboard'));
+    await shot(`phone-${name}`);
   }
 
   // ---- Change folder, then connect the same folder again: the data is still there ----
@@ -383,7 +419,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await settle();
   check('same folder again: data appears without starting over', (await connectShown()) === '' && (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
   await nav('/history.html');
-  check('same folder again: all bills there', (await ev(`document.querySelectorAll('#billRows tr').length`)) === 3);
+  check('same folder again: all bills there', (await ev(`document.querySelectorAll('#billRows tr').length`)) === igstId);
 
   // ---- A browser that can't use folders ----
   const { identifier } = (await send('Page.addScriptToEvaluateOnNewDocument', {

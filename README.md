@@ -11,7 +11,9 @@ computer**, chosen the first time the app is opened. Nothing is uploaded, so no 
 ## Features
 - **Data folder:** pick a folder once; products, bills and invoices are saved there. Open the app again
   (on the same computer) and the data is back.
-- **Dashboard:** today's sales, all-time sales, low-stock products, recent bills
+- **Dashboard:** today's, this month's and all-time sales, average bill, GST collected, items sold,
+  stock value, low stock, a chart of the last 14 days, top products, payment modes and recent bills
+- **Sample shop:** try the app with 12 products and five weeks of sample sales ending today
 - **New Bill:** product search, quantity, discount, payment mode, CGST/SGST or IGST, live totals
 - **Products:** add, edit, delete, search; low-stock highlight
 - **Sales History:** search bills, filter by date, reopen and reprint
@@ -25,7 +27,8 @@ computer**, chosen the first time the app is opened. Nothing is uploaded, so no 
    laptop or desktop. (Other browsers can't save to a folder on the computer.)
 2. Click **Choose folder**. For a new shop, make a new empty folder, for example `Documents/Shop Data`.
    Chrome asks whether the site may edit files in it: click **Edit files** (or **Allow**).
-3. Choose **Start with sample products** to try the app, or **Start with an empty shop**.
+3. Choose **Try the sample shop** to see the app with five weeks of sample sales, or
+   **Start with an empty shop** for a real shop. (Use a separate folder for each.)
 4. Next time, open the same address. If Chrome asks again, click **Open my data** and **Allow**.
    (Choose "Allow on every visit" to skip this.)
 
@@ -72,7 +75,7 @@ total always matches the saved bill. All money is stored as whole paise (Rs 10.5
 - `*.html`, `css/`, `icons/`, `manifest.json`, `sw.js`: the pages, styles and installable-app files
 - `js/`: page scripts and shared helpers; `js/data/`: the data layer
 - `lib/`: sql.js (SQLite for the browser), MIT licence
-- `db/`: table definitions and sample data
+- `db/`: table definitions and sample products (`js/data/sample.js` makes the sample sales)
 - `tests/`: test scripts and a small local web server
 
 ## Running it on your own computer (for development)

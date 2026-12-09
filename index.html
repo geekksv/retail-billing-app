@@ -34,24 +34,78 @@
       <div class="card">
         <div class="stat-label">Today's sales</div>
         <div class="stat-value" id="todaySales">-</div>
+        <div class="stat-note"><span id="todayBills">-</span> bills <span id="todayChange"></span></div>
       </div>
       <div class="card">
-        <div class="stat-label">Bills today</div>
-        <div class="stat-value" id="todayBills">-</div>
+        <div class="stat-label">This month</div>
+        <div class="stat-value" id="monthSales">-</div>
+        <div class="stat-note" id="monthNote">-</div>
       </div>
       <div class="card">
         <div class="stat-label">All-time sales</div>
         <div class="stat-value" id="allTimeSales">-</div>
+        <div class="stat-note" id="allTimeNote">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Average bill</div>
+        <div class="stat-value" id="averageBill">-</div>
+        <div class="stat-note">over all bills</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">GST collected this month</div>
+        <div class="stat-value" id="monthGst">-</div>
+        <div class="stat-note" id="allTimeGst">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Items sold this month</div>
+        <div class="stat-value" id="itemsSold">-</div>
+        <div class="stat-note" id="discountNote">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Stock value</div>
+        <div class="stat-value" id="stockValue">-</div>
+        <div class="stat-note" id="productNote">-</div>
       </div>
       <div class="card">
         <div class="stat-label">Low-stock items</div>
         <div class="stat-value" id="lowStockCount">-</div>
+        <div class="stat-note" id="outOfStockNote">-</div>
       </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <h2>Sales in the last 14 days</h2>
+        <a href="reports.html" class="card-link">Day-by-day table in Reports</a>
+      </div>
+      <div id="salesChart" class="chart"></div>
     </section>
 
     <div class="two-columns">
       <section class="card">
-        <h2>Recent bills</h2>
+        <h2>Top products this month</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th class="number">Qty</th><th class="number">Sales</th></tr>
+            </thead>
+            <tbody id="topProducts"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Payment modes this month</h2>
+        <div id="paymentModes" class="meter-list"></div>
+      </section>
+    </div>
+
+    <div class="two-columns">
+      <section class="card">
+        <div class="card-header">
+          <h2>Recent bills</h2>
+          <a href="history.html" class="card-link">All bills</a>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -63,7 +117,10 @@
       </section>
 
       <section class="card">
-        <h2>Low stock</h2>
+        <div class="card-header">
+          <h2>Low stock</h2>
+          <a href="products.html" class="card-link">All products</a>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>

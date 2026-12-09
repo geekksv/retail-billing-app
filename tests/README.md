@@ -11,14 +11,16 @@ npm test
 - `data-basic.test.js`: products, billing maths, stock limits, history, dashboard, wrong inputs
 - `data-endsem.test.js`: IGST, sales report, CSV, settings, backup and restore
 - `data-folder.test.js`: the data folder: billing.db, invoice files, failed saves leave the file
-  untouched, daily backups, two tabs saving at once, opening an old database, and the site files
+  untouched, daily backups, two tabs saving at once, opening an old database, the sample shop's sales,
+  the dashboard numbers, and the site files
 
 ## Browser checks
 ```
 npm run test:browser
 ```
 Starts the app at http://localhost:3100/retail-billing-app/ (the same kind of address as GitHub Pages),
-opens it in headless Google Chrome, connects a data folder through the real connect screens, fills forms,
+opens it in headless Google Chrome, connects a data folder through the real connect screens (sample shop),
+checks the dashboard, fills forms,
 clicks buttons, downloads the backup and CSV, checks the files saved in the folder and checks phone-size
 screens. Screenshots are saved in `tests/shots`.
 
