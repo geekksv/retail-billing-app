@@ -598,24 +598,43 @@ tr.low-stock td {
   text-align: center;
 }
 
-/* Connect screen: shown over the page until the data folder is ready */
+/* Welcome page: covers the whole app until the data folder is ready */
 .connect {
   position: fixed;
   inset: 0;
   z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
   overflow-y: auto;
-  background: rgba(28, 38, 36, 0.55);
+  background: linear-gradient(180deg, var(--primary) 0, var(--primary) 260px, var(--bg) 260px);
+}
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 48px 16px 40px;
+}
+
+.welcome-brand {
+  color: #fff;
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.welcome-tagline {
+  max-width: 460px;
+  margin: 6px 0 28px;
+  color: #d9eee9;
+  font-size: 16px;
+  text-align: center;
 }
 
 .connect-box {
   width: 100%;
-  max-width: 520px;
-  margin: auto;
+  margin: 0;
   padding: 28px;
+  box-shadow: 0 10px 30px rgba(28, 38, 36, 0.12);
 }
 
 .connect-box h1 {
@@ -632,6 +651,60 @@ tr.low-stock td {
   flex-wrap: wrap;
   gap: 8px;
   margin-top: 16px;
+}
+
+/* The one main button on the page, larger than the rest */
+.connect-actions .btn.main {
+  flex: 1 1 100%;
+  padding: 12px 20px;
+  font-size: 16px;
+}
+
+.welcome-steps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 22px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.welcome-steps li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.welcome-steps span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+  background: var(--card);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.welcome-steps .current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.welcome-steps .current span {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.welcome-steps .done span {
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* Note at the bottom while invoice files are saved in the background */

@@ -75,7 +75,7 @@ Billing software exists, but it is usually paid, needs an account, or uploads th
 ## Getting started
 
 1. Open **https://geekksv.github.io/retail-billing-app/** in **Google Chrome** or **Microsoft Edge** on a laptop or desktop.
-2. Click **Choose folder**. For a new shop, make an empty folder, for example `Documents/Shop Data`. When Chrome asks whether the site may edit files there, allow it.
+2. Click **Connect folder**. For a new shop, make an empty folder, for example `Documents/Shop Data`. When Chrome asks whether the site may edit files there, allow it.
 3. Choose **Try the sample shop** to explore with five weeks of sample sales, or **Start with an empty shop** for real use. Use a separate folder for each.
 4. Next time, open the same link. If Chrome asks, click **Open my data** → **Allow** (pick *Allow on every visit* to skip this).
 

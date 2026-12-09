@@ -162,9 +162,14 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   const started = Date.now();
   check('first visit asks for a data folder', (await connectWait('Connect your data folder')) === 'Connect your data folder', await connectShown());
   check('connect screen shows quickly', Date.now() - started < 2500, `${Date.now() - started} ms`);
+  const step = () => ev(`document.querySelector('#connect .welcome-steps .current')?.textContent.trim() ?? ''`);
+  check('welcome page covers the whole app (no menu, no dashboard)', await ev(`(() => { const top = document.elementFromPoint(20, 20); const mid = document.elementFromPoint(innerWidth / 2, innerHeight - 30); return !!top?.closest('#connect') && !!mid?.closest('#connect'); })()`));
+  check('one main button: Connect folder', (await ev(`[...document.querySelectorAll('#connect .btn.main')].map((b) => b.textContent.trim()).join()`)) === 'Connect folder');
+  check('step 1 of 3 is marked', (await step()).endsWith('Connect a folder'), await step());
   await shot('connect');
-  await connectClick('Choose folder');
+  await connectClick('Connect folder');
   check('empty folder asks how to start', (await connectWait('Start your shop')) === 'Start your shop', await connectShown());
+  check('step 2 of 3 is marked, step 1 done', (await step()).endsWith('Choose your data') && (await ev(`document.querySelector('#connect .welcome-steps .done')?.textContent.includes('Connect a folder')`)), await step());
   await shot('connect-start');
   // Writing to a real folder is slower than to the browser's own storage, because the
   // browser checks every file it writes. Make every write slow here, to check the app
@@ -467,7 +472,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     await wait(800);
   }
   check('change folder asks for a folder again', (await connectWait('Connect your data folder')) === 'Connect your data folder');
-  await connectClick('Choose folder');
+  await connectClick('Connect folder');
   await settle();
   check('same folder again: data appears without starting over', (await connectShown()) === '' && (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
   await nav('/history.html');

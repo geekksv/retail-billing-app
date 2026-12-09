@@ -14,10 +14,14 @@ async function loadText(file) {
   return response.text();
 }
 
-// Shows the screen with a title, some text and buttons. When a button is clicked
-// its action runs; if the action returns a value the screen closes and the promise
-// gives that value. If it fails, the message is shown and the user can try again.
-function screen({ title, text, buttons = [] }) {
+const STEPS = ['Connect a folder', 'Choose your data', 'Start billing'];
+
+// The welcome page, shown over the whole app until the data folder is ready.
+// It has a title, some text, buttons and (with step) the three steps, with the
+// current one marked. When a button is clicked its action runs; if the action
+// returns a value the page closes and the promise gives that value. If it fails,
+// the message is shown and the user can try again.
+function screen({ title, text, buttons = [], step = 0 }) {
   return new Promise((resolve) => {
     let overlay = document.getElementById('connect');
     if (!overlay) {
@@ -27,14 +31,23 @@ function screen({ title, text, buttons = [] }) {
       document.body.append(overlay);
     }
     overlay.innerHTML = `
-      <div class="connect-box card" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
-        <h1 id="connectTitle">${title}</h1>
-        ${text}
-        <div id="connectMessage" class="message"></div>
-        <div class="connect-actions">
-          ${buttons.map((button, index) => `
-            <button class="btn ${button.secondary ? 'secondary' : ''}" data-index="${index}">${button.label}</button>`).join('')}
+      <div class="welcome">
+        <div class="welcome-brand">Retail Billing</div>
+        <p class="welcome-tagline">GST billing, stock and sales reports for your shop.
+          Your data stays in a folder on this computer.</p>
+        <div class="connect-box card" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+          <h1 id="connectTitle">${title}</h1>
+          ${text}
+          <div id="connectMessage" class="message"></div>
+          <div class="connect-actions">
+            ${buttons.map((button, index) => `
+              <button class="btn ${button.secondary ? 'secondary' : ''} ${button.main ? 'main' : ''}" data-index="${index}">${button.label}</button>`).join('')}
+          </div>
         </div>
+        ${step ? `<ol class="welcome-steps">${STEPS.map((name, index) => `
+          <li class="${index + 1 < step ? 'done' : index + 1 === step ? 'current' : ''}"${index + 1 === step ? ' aria-current="step"' : ''}>
+            <span>${index + 1 < step ? '✓' : index + 1}</span>${name}
+          </li>`).join('')}</ol>` : ''}
       </div>`;
 
     overlay.onclick = async (event) => {
@@ -72,19 +85,21 @@ function screen({ title, text, buttons = [] }) {
 }
 
 const ABOUT = `
-  <p>Retail Billing keeps all your products, bills and invoices in a folder on this computer.
+  <p>All your products, bills and invoices are kept in a folder on this computer.
      Nothing is uploaded to the internet.</p>`;
 
 // Returns a folder the page may use, asking the user if needed.
 function askForFolder(saved) {
   if (saved) {
     return screen({
+      step: 1,
       title: 'Open your shop data',
       text: `${ABOUT}<p>Your data is in the folder <strong>${esc(saved.name)}</strong>.
              Click below, then choose <strong>Allow</strong>.</p>`,
       buttons: [
         {
           label: 'Open my data',
+          main: true,
           action: async () => {
             if (await canUse(saved, true)) return saved;
             throw new Error('Access was not allowed. Click "Open my data" again and choose "Allow".');
@@ -96,19 +111,21 @@ function askForFolder(saved) {
   }
 
   return screen({
+    step: 1,
     title: 'Connect your data folder',
     text: `${ABOUT}
       <ul>
         <li>For a new shop, make a new empty folder, for example <strong>Shop Data</strong> in Documents.</li>
-        <li>Used the app before? Choose the same folder and your data will appear.</li>
+        <li>Used the app before? Connect the same folder and your data will appear.</li>
       </ul>
       <p class="hint">Tip: a folder inside Google Drive or OneDrive on this computer is also backed up online.</p>`,
-    buttons: [{ label: 'Choose folder', action: pickFolder }],
+    buttons: [{ label: 'Connect folder', main: true, action: pickFolder }],
   });
 }
 
 function askHowToStart(store, folderName) {
   return screen({
+    step: 2,
     title: 'Start your shop',
     text: `<p>The folder <strong>${esc(folderName)}</strong> has no shop data yet. How do you want to start?</p>
            <p class="hint">The sample shop has 12 products and five weeks of sales, so you can try every page.
