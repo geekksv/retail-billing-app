@@ -1,78 +1,83 @@
 # Retail Billing App
 
-IIT Patna Capstone-I project, Group 20. A web app for a small shop to manage products, make GST bills, print invoices, see sales reports and keep backups.
+IIT Patna Capstone-I project, Group 20. A web app for a small shop to manage products, make GST bills,
+print invoices, see sales reports and keep backups.
+
+**Open the app:** https://geekksv.github.io/retail-billing-app/
+
+The app runs fully in the browser. **All of the shop's data is kept in a folder on the shopkeeper's own
+computer**, chosen the first time the app is opened. Nothing is uploaded, so no login is needed.
 
 ## Features
+- **Data folder:** pick a folder once; products, bills and invoices are saved there. Open the app again
+  (on the same computer) and the data is back.
 - **Dashboard:** today's sales, all-time sales, low-stock products, recent bills
 - **New Bill:** product search, quantity, discount, payment mode, CGST/SGST or IGST, live totals
 - **Products:** add, edit, delete, search; low-stock highlight
 - **Sales History:** search bills, filter by date, reopen and reprint
-- **Invoice:** printable tax invoice, or save as PDF
+- **Invoice:** printable tax invoice, or save as PDF. Every bill is also saved as an invoice file in the folder.
 - **Reports:** sales between two dates, day-by-day, top products, payment modes, CSV download
-- **Settings:** shop details for the invoice, backup download, restore from backup
-- **Installable:** can be installed from the browser like an app (Chrome / Edge: install icon in the address bar)
+- **Settings:** shop details for the invoice, data folder, backup download, restore from backup
+- **Installable:** can be installed from the browser like an app, and opens without internet
+
+## How to use
+1. Open https://geekksv.github.io/retail-billing-app/ in **Google Chrome** or **Microsoft Edge** on a
+   laptop or desktop. (Other browsers can't save to a folder on the computer.)
+2. Click **Choose folder**. For a new shop, make a new empty folder, for example `Documents/Shop Data`.
+   Chrome asks whether the site may edit files in it: click **Edit files** (or **Allow**).
+3. Choose **Start with sample products** to try the app, or **Start with an empty shop**.
+4. Next time, open the same address. If Chrome asks again, click **Open my data** and **Allow**.
+   (Choose "Allow on every visit" to skip this.)
+
+### What is in the data folder
+```
+Shop Data/
+├─ billing.db            all products, bills and shop details (an SQLite database)
+├─ invoices/             one file per bill (INV-0001.html, ...): open it in any browser to view or print
+└─ backups/              a copy of billing.db from each of the last 7 days the app was used
+```
+To move the shop to another computer, copy this folder there and choose it in the app.
+A folder inside Google Drive or OneDrive on the computer is also backed up online automatically.
 
 ## Tech stack
-- **Frontend:** HTML, CSS, JavaScript
-- **Backend:** Node.js, Express
-- **Database:** SQLite (built into Node.js)
-
-## How to run
-
-1. Install **Node.js 24 LTS** from https://nodejs.org (older versions will not work).
-   Check it with `node --version`. It should print v24 or higher.
-2. Unzip the project and open the `RetailBillingApp` folder.
-3. Open a terminal in that folder.
-   On Windows: click the folder's address bar, type `cmd` and press Enter.
-4. Install the packages (only the first time):
-   ```
-   npm install
-   ```
-5. Start the app:
-   ```
-   npm start
-   ```
-6. Open http://localhost:3000 in your browser.
-   Keep the terminal open while using the app. Press `Ctrl + C` in it to stop.
-
-The database file `db/billing.db` and sample products are created on the first run.
-
-### If something goes wrong
-- **"running scripts is disabled" in PowerShell:** use Command Prompt (`cmd`) instead, as in step 3.
-- **"EADDRINUSE" / port already in use:** the app is already running in another terminal. Close it, or run on another port:
-  `set PORT=3001` and then `npm start` (Command Prompt), then open http://localhost:3001
-- **Start again with fresh sample data:** stop the app, delete `db/billing.db`, and run `npm start`.
-- **Old database from the mid-sem version:** it is upgraded automatically on start (IGST columns are added).
+- **Pages:** HTML, CSS, JavaScript (ES modules), no framework
+- **Database:** SQLite, running in the browser with [sql.js](https://github.com/sql-js/sql.js) (WebAssembly)
+- **Data folder:** the browser's File System Access API
+- **Hosting:** GitHub Pages (only the app's files; it never sees any shop data)
 
 ## Who works on which files
 | Member | Part | Files |
 |---|---|---|
-| Keshav Kumar | Backend | `backend/server.js`, `backend/routes/*` (products, bills, dashboard, reports, settings) |
-| Deepak Kumar | New Bill screen, Settings page | `frontend/billing.html`, `frontend/js/billing.js`, `frontend/js/calc.js`, `frontend/settings.html`, `frontend/js/settings.js` |
-| Gautam Kumar | Products, Dashboard, Reports page, design, installable app | `frontend/products.html`, `frontend/js/products.js`, `frontend/index.html`, `frontend/js/dashboard.js`, `frontend/reports.html`, `frontend/js/reports.js`, `frontend/css/style.css`, `frontend/manifest.json`, `frontend/sw.js` |
-| Gyanshu Kumar | Sales History, Invoice, testing | `frontend/history.html`, `frontend/js/history.js`, `frontend/invoice.html`, `frontend/js/invoice.js` |
-| Harsh Kumar | Database, backup and restore | `db/schema.sql`, `db/seed.sql`, `backend/db.js`, `backend/backup.js` |
+| Keshav Kumar | Data layer, data folder, hosting | `js/data/*` (products, bills, dashboard, reports, settings, router), `js/data/database.js`, `js/folder.js`, `js/connect.js`, `js/api.js`, GitHub Pages |
+| Deepak Kumar | New Bill screen, Settings page | `billing.html`, `js/billing.js`, `js/calc.js`, `settings.html`, `js/settings.js` |
+| Gautam Kumar | Products, Dashboard, Reports page, design, installable app | `products.html`, `js/products.js`, `index.html`, `js/dashboard.js`, `reports.html`, `js/reports.js`, `css/style.css`, `manifest.json`, `sw.js` |
+| Gyanshu Kumar | Sales History, Invoice, testing | `history.html`, `js/history.js`, `invoice.html`, `js/invoice.js`, `js/invoice-template.js`, `tests/*` |
+| Harsh Kumar | Database, backup and restore | `db/schema.sql`, `db/seed.sql`, `js/data/backup.js` |
 
-Shared helpers used by every page are in `frontend/js/api.js`.
+## How it works
+The pages ask for data with addresses like `GET /api/products` or `POST /api/bills`, through `api()` in
+`js/api.js`. There is no server: `js/data/router.js` sends each request to the right function in
+`js/data/`, which runs SQL on the shop's `billing.db`. For every request the data layer
+1. waits its turn, so two open tabs can never save over each other,
+2. reads `billing.db` from the folder and opens it with sql.js,
+3. runs the request (a bill is saved inside one SQL transaction),
+4. if something changed, writes the file back. The browser writes to a temporary file first and
+   only then replaces `billing.db`, so the file is never left half-written. If the request fails,
+   nothing is written.
 
-## API
-| Method | URL | Purpose |
-|---|---|---|
-| GET | `/api/products?search=` | List and search products |
-| POST / PUT / DELETE | `/api/products`, `/api/products/:id` | Add, edit, delete (hide) a product |
-| GET | `/api/bills?search=&date=` | List bills |
-| GET | `/api/bills/:id` | One bill with its items |
-| POST | `/api/bills` | Save a bill |
-| GET | `/api/dashboard` | Dashboard numbers |
-| GET | `/api/reports/sales?from=&to=` | Sales report |
-| GET | `/api/reports/sales.csv?from=&to=` | Sales report as a CSV file |
-| GET / PUT | `/api/settings` | Read / save shop details |
-| GET | `/api/settings/backup` | Download a backup file |
-| POST | `/api/settings/restore` | Restore from a backup file |
+`js/calc.js` holds the billing formula. The New Bill page and the data layer both use it, so the live
+total always matches the saved bill. All money is stored as whole paise (Rs 10.50 is stored as 1050).
 
 ## Folders
-- `frontend/`: web pages, styles, browser JavaScript, app icon and service worker
-- `backend/`: Express server, API routes, database and backup code
-- `db/`: table definitions and sample data (the database file is created here)
+- `*.html`, `css/`, `icons/`, `manifest.json`, `sw.js`: the pages, styles and installable-app files
+- `js/`: page scripts and shared helpers; `js/data/`: the data layer
+- `lib/`: sql.js (SQLite for the browser), MIT licence
+- `db/`: table definitions and sample data
+- `tests/`: test scripts and a small local web server
 
-`frontend/js/calc.js` holds the billing formula. The browser and the server both use it, so the live total always matches the saved bill.
+## Running it on your own computer (for development)
+Needs Node.js 24 or newer; nothing has to be installed with npm.
+```
+npm run serve
+```
+Then open http://localhost:3100/retail-billing-app/ in Chrome. See `tests/README.md` for the tests.

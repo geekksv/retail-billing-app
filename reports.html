@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sales Report - Retail Billing</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <meta name="theme-color" content="#0f6b5c">
+</head>
+<body>
+  <nav class="navbar">
+    <span class="brand">Retail Billing</span>
+    <div class="nav-links">
+      <a href="index.html">Dashboard</a>
+      <a href="billing.html">New Bill</a>
+      <a href="products.html">Products</a>
+      <a href="history.html">Sales History</a>
+      <a href="reports.html" class="active">Reports</a>
+      <a href="settings.html">Settings</a>
+    </div>
+  </nav>
+
+  <main>
+    <h1>Sales Report</h1>
+
+    <div id="message" class="message"></div>
+
+    <section class="card">
+      <form id="rangeForm" class="filters">
+        <label>
+          From
+          <input id="from" type="date" required>
+        </label>
+        <label>
+          To
+          <input id="to" type="date" required>
+        </label>
+        <div class="form-actions">
+          <button type="submit" class="btn">Show</button>
+          <button id="downloadCsv" class="btn secondary" type="button">Download CSV</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="stats">
+      <div class="card">
+        <div class="stat-label">Total sales</div>
+        <div class="stat-value" id="totalSales">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Bills</div>
+        <div class="stat-value" id="billCount">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">GST collected</div>
+        <div class="stat-value" id="gstTotal">-</div>
+      </div>
+      <div class="card">
+        <div class="stat-label">Discount given</div>
+        <div class="stat-value" id="discountTotal">-</div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Day by day</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Date</th><th class="number">Bills</th><th class="number">GST</th><th class="number">Sales</th></tr>
+          </thead>
+          <tbody id="dailyRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="two-columns">
+      <section class="card">
+        <h2>Top products</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Product</th><th class="number">Qty sold</th><th class="number">Amount</th></tr>
+            </thead>
+            <tbody id="topProducts"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Payment modes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Mode</th><th class="number">Bills</th><th class="number">Amount</th></tr>
+            </thead>
+            <tbody id="paymentModes"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="lib/sql-wasm.js"></script>
+  <script type="module" src="js/reports.js"></script>
+</body>
+</html>

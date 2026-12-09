@@ -1,22 +1,43 @@
-// Opens the app in Chrome (headless), fills forms, clicks buttons and checks the pages.
-// Needs Google Chrome installed in its default place.
-const { spawn } = require('node:child_process');
-const fs = require('node:fs');
-const path = require('node:path');
+// Opens the app in Chrome (headless), connects a data folder, fills forms, clicks buttons
+// and checks the pages. It starts its own copy of the app at
+// http://localhost:3100/retail-billing-app/ (the same kind of address as GitHub Pages).
+// Needs Google Chrome installed in its usual place (or set CHROME to its path).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const shots = process.env.SHOTS || path.join(__dirname, 'shots');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const shots = process.env.SHOTS || path.join(here, 'shots');
 // Kept in the system temp folder: a long folder path breaks Chrome's cache on Windows.
-const profile = process.env.PROFILE || path.join(require('node:os').tmpdir(), 'rb-test-chrome');
-fs.rmSync(profile, { recursive: true, force: true }); // every run starts with a fresh browser
+const profile = process.env.PROFILE || path.join(os.tmpdir(), 'rb-test-chrome');
+const downloads = path.join(os.tmpdir(), 'rb-test-downloads');
+for (const folder of [profile, downloads]) fs.rmSync(folder, { recursive: true, force: true }); // fresh every run
 fs.mkdirSync(shots, { recursive: true });
-const base = process.env.BASE || 'http://localhost:3100';
+fs.mkdirSync(downloads, { recursive: true });
+const PORT = 3100;
+const base = `http://localhost:${PORT}/retail-billing-app`;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+let server;
+let chrome;
+
+const CHROME = process.env.CHROME || {
+  win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  linux: '/usr/bin/google-chrome',
+}[process.platform];
 
 let failed = 0;
 const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${label} ${extra}`); };
 
 (async () => {
-  const chrome = spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
+  server = spawn(process.execPath, [path.join(here, 'serve.js')], { env: { ...process.env, PORT: String(PORT) }, stdio: 'ignore' });
+  for (let i = 0; i < 40; i++) {
+    try { if ((await fetch(`${base}/`)).ok) break; } catch {}
+    await wait(100);
+  }
+  chrome = spawn(CHROME, [
     '--headless=new', '--remote-debugging-port=9333', `--user-data-dir=${profile}`, '--disable-gpu', 'about:blank',
   ], { stdio: 'ignore' });
 
@@ -46,6 +67,10 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   });
   await send('Page.enable');
   await send('Runtime.enable');
+  // The tests can't click the folder picker, so the app uses the browser's own private
+  // storage as the data folder (see js/folder.js). Everything else works the same.
+  await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('rb-test-folder', 'browser')` });
+  await send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
 
   const ev = async (expr) => {
     const r = await send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
@@ -56,7 +81,32 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     const loaded = new Promise((r) => { onLoad = r; });
     await send('Page.navigate', { url: base + url });
     await loaded;
-    await wait(400);
+    await settle();
+  };
+  // Waits until the page has connected to the data folder and loaded its data.
+  const settle = async () => {
+    await ev(`Promise.race([import(new URL('js/api.js', location.href)).then((m) => m.dataFolderName()), new Promise((r) => setTimeout(r, 5000))])`);
+    await wait(300);
+  };
+  const connectShown = () => ev(`document.getElementById('connect')?.querySelector('h1')?.textContent ?? ''`);
+  const connectClick = async (label) => {
+    await ev(`[...document.querySelectorAll('#connect button')].find((b) => b.textContent.trim() === ${JSON.stringify(label)}).click()`);
+    await wait(700);
+  };
+  const folderFiles = (sub = '') => ev(`(async () => {
+    let dir = await navigator.storage.getDirectory();
+    if (${JSON.stringify(sub)}) dir = await dir.getDirectoryHandle(${JSON.stringify(sub)});
+    const names = [];
+    for await (const [name, handle] of dir.entries()) names.push(handle.kind === 'file' ? name : name + '/');
+    return names.sort();
+  })()`);
+  const downloaded = async (pattern) => {
+    for (let i = 0; i < 30; i++) {
+      const file = fs.readdirSync(downloads).find((name) => pattern.test(name) && !name.endsWith('.crdownload'));
+      if (file) return path.join(downloads, file);
+      await wait(100);
+    }
+    return null;
   };
   const setSize = (width, height = 900) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 500 });
   const shot = async (name) => {
@@ -70,8 +120,27 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
 
   await setSize(1280);
 
-  // Products page through the real form
+  // ---- Connecting the data folder ----
+  {
+    const loaded = new Promise((r) => { onLoad = r; });
+    await send('Page.navigate', { url: base + '/index.html' });
+    await loaded;
+    await wait(800);
+  }
+  check('first visit asks for a data folder', (await connectShown()) === 'Connect your data folder', await connectShown());
+  await shot('connect');
+  await connectClick('Choose folder');
+  check('empty folder asks how to start', (await connectShown()) === 'Start your shop', await connectShown());
+  await shot('connect-start');
+  await connectClick('Start with sample products');
+  await settle();
+  check('connect screen closes', (await connectShown()) === '');
+  check('dashboard loads after connecting', (await text('#todayBills')) === '0' && (await text('#lowStockCount')) === '2');
+  check('billing.db created in the folder', (await folderFiles()).join() === 'billing.db', (await folderFiles()).join());
   await nav('/products.html');
+  check('folder remembered on the next page', (await connectShown()) === '');
+
+  // Products page through the real form
   check('products listed', (await ev(`document.querySelectorAll('#productRows tr').length`)) === 12);
   check('low stock rows highlighted', (await ev(`document.querySelectorAll('#productRows tr.low-stock').length`)) === 2);
   const cancelShown = `getComputedStyle(document.getElementById('cancelEdit')).display !== 'none'`;
@@ -108,7 +177,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await wait(100);
   await enter('#search');
   await wait(100);
-  check('Enter adds product', (await ev(`cart.length`)) === 1);
+  check('Enter adds product', (await ev(`document.querySelectorAll('.qty-input').length`)) === 1);
   await set('.qty-input', '2');
   await set('#discount', '10');
   await wait(100);
@@ -123,7 +192,7 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await wait(100);
   await click('[data-remove]');
   await wait(100);
-  check('remove updates cart', (await ev(`cart.length`)) === 1);
+  check('remove updates cart', (await ev(`document.querySelectorAll('.qty-input').length`)) === 1);
   await click('.search-result');
   await wait(100);
   await set('#search', 'oil');
@@ -139,8 +208,8 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   const loaded = new Promise((r) => { onLoad = r; });
   await click('#saveBill');
   await loaded;
-  await wait(500);
-  check('goes to invoice', (await ev('location.pathname')) === '/invoice.html');
+  await settle();
+  check('goes to invoice', (await ev('location.pathname')) === '/retail-billing-app/invoice.html');
   check('invoice total matches billing screen', (await text('#invoice .grand span:last-child')) === screenTotal, screenTotal);
   await shot('invoice');
   await send('Emulation.setEmulatedMedia', { media: 'print' });
@@ -153,8 +222,12 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await set('#search', 'rice');
   await wait(100);
   await enter('#search');
-  await click('#saveBill');
-  await wait(800);
+  {
+    const loaded = new Promise((r) => { onLoad = r; });
+    await click('#saveBill');
+    await loaded;
+    await settle();
+  }
 
   await nav('/history.html');
   check('history shows 2 bills', (await ev(`document.querySelectorAll('#billRows tr').length`)) === 2);
@@ -193,14 +266,23 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     const loaded = new Promise((r) => { onLoad = r; });
     await click('#saveBill');
     await loaded;
-    await wait(500);
+    await settle();
   }
   const invoiceText = await text('#invoice');
   check('IGST invoice shows IGST only', invoiceText.includes('IGST') && !invoiceText.includes('CGST') && invoiceText.includes('₹212.40'));
   await shot('invoice-igst');
 
+  // ---- The data folder ----
+  const invoiceFiles = await folderFiles('invoices');
+  check('every bill saved as an invoice file', invoiceFiles.join() === 'INV-0001.html,INV-0002.html,INV-0003.html', invoiceFiles.join());
+  check('folder has billing.db, backups and invoices', (await folderFiles()).join() === 'backups/,billing.db,invoices/', (await folderFiles()).join());
+  check('daily backup kept', (await folderFiles('backups')).length === 1);
+  const invoiceFile = await ev(`navigator.storage.getDirectory().then((d) => d.getDirectoryHandle('invoices')).then((d) => d.getFileHandle('INV-0003.html')).then((f) => f.getFile()).then((f) => f.text())`);
+  check('invoice file has the IGST bill', invoiceFile.includes('INV-0003') && invoiceFile.includes('Ravi Traders') && invoiceFile.includes('IGST') && invoiceFile.includes('₹212.40'));
+
   // Settings
   await nav('/settings.html');
+  check('settings shows the connected folder', !['', '-'].includes(await text('#folderName')), await text('#folderName'));
   check('settings loaded', (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
   await set('#gstin', '123');
   await click('button[type=submit]');
@@ -213,10 +295,10 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   check('settings saved', (await text('#message')) === 'Shop details saved');
   await shot('settings');
 
-  // Backup through the page's link, then restore through the file box
-  const backupHref = await ev(`document.querySelector('a[href="/api/settings/backup"]').href`);
-  const backupFile = path.join(__dirname, 'ui-backup.json');
-  fs.writeFileSync(backupFile, await (await fetch(backupHref)).text());
+  // Backup through the page's button, then restore through the file box
+  await click('#downloadBackup');
+  const backupFile = await downloaded(/^retail-billing-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  check('backup downloaded', !!backupFile && JSON.parse(fs.readFileSync(backupFile, 'utf8')).bills.length === 3);
   await set('#shopName', 'Changed Name');
   await click('button[type=submit]');
   await wait(300);
@@ -241,7 +323,9 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await nav('/reports.html');
   await wait(300);
   check('top products listed', (await ev(`document.querySelectorAll('#topProducts tr').length`)) >= 3);
-  check('CSV link has dates', /sales\.csv\?from=\d{4}-\d{2}-01&to=/.test(await ev(`document.getElementById('downloadCsv').href`)));
+  await click('#downloadCsv');
+  const csvFile = await downloaded(/^sales-\d{4}-\d{2}-01-to-\d{4}-\d{2}-\d{2}\.csv$/);
+  check('CSV downloaded with this month', !!csvFile && fs.readFileSync(csvFile, 'utf8').trim().split('\r\n').length === 4);
   await shot('reports');
   await set('#from', '2000-01-01');
   await set('#to', '2000-01-31');
@@ -258,6 +342,8 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
   await nav('/');
   await wait(800);
   check('service worker active', (await ev(`Promise.race([navigator.serviceWorker.ready.then(() => 'yes'), new Promise((r) => setTimeout(() => r('no'), 10000))])`)) === 'yes');
+  check('service worker covers the app folder', (await ev(`navigator.serviceWorker.ready.then((r) => r.scope)`)) === `${base}/`);
+  check('manifest uses the app folder', await ev(`fetch(document.querySelector('link[rel=manifest]').href).then((r) => r.json()).then((m) => new URL(m.start_url, document.querySelector('link[rel=manifest]').href).pathname === '/retail-billing-app/index.html')`));
   check('manifest linked', await ev(`fetch(document.querySelector('link[rel=manifest]').href).then((r) => r.ok)`));
 
   // Phone width
@@ -271,10 +357,46 @@ const check = (label, ok, extra = '') => { if (!ok) failed++; console.log(`${ok 
     await shot('phone-' + (page.replace(/\W/g, '').replace('html', '').replace('id1', '').replace('id3', '-igst') || 'dashboard'));
   }
 
+  // ---- Change folder, then connect the same folder again: the data is still there ----
+  await setSize(1280);
+  await nav('/settings.html');
+  {
+    const loaded = new Promise((r) => { onLoad = r; });
+    await click('#changeFolder');
+    await loaded;
+    await wait(800);
+  }
+  check('change folder asks for a folder again', (await connectShown()) === 'Connect your data folder');
+  await connectClick('Choose folder');
+  await settle();
+  check('same folder again: data appears without starting over', (await connectShown()) === '' && (await ev(`document.getElementById('shopName').value`)) === 'Sample Retail Store');
+  await nav('/history.html');
+  check('same folder again: all bills there', (await ev(`document.querySelectorAll('#billRows tr').length`)) === 3);
+
+  // ---- A browser that can't use folders ----
+  const { identifier } = (await send('Page.addScriptToEvaluateOnNewDocument', {
+    source: `localStorage.removeItem('rb-test-folder'); delete Window.prototype.showDirectoryPicker; delete window.showDirectoryPicker;`,
+  })).result;
+  {
+    const loaded = new Promise((r) => { onLoad = r; });
+    await send('Page.navigate', { url: base + '/index.html' });
+    await loaded;
+    await wait(800);
+  }
+  check('other browsers are asked to use Chrome or Edge', (await connectShown()) === 'Please use Chrome or Edge', await connectShown());
+  await shot('connect-unsupported');
+  await send('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+
   check('no JavaScript errors', errors.length === 0, errors.join(' | '));
   console.log(failed ? `\n${failed} FAILED` : '\nALL PASSED');
   ws.close();
   chrome.kill();
-  process.exit(0);
-})().catch((e) => { console.error(e); process.exit(1); });
+  server.kill();
+  process.exitCode = failed ? 1 : 0;
+})().catch((e) => {
+  console.error(e);
+  chrome?.kill();
+  server?.kill();
+  process.exit(1);
+});
 

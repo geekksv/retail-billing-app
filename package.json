@@ -1,15 +1,15 @@
 {
   "name": "retail-billing-app",
-  "version": "1.0.0",
-  "description": "Retail billing web app - IIT Patna capstone project",
-  "main": "backend/server.js",
+  "version": "2.0.0",
+  "description": "Retail billing web app that keeps each shop's data in a folder on its own computer - IIT Patna capstone project",
+  "private": true,
+  "type": "module",
   "scripts": {
-    "start": "node backend/server.js"
+    "serve": "node tests/serve.js",
+    "test": "node tests/data-basic.test.js && node tests/data-endsem.test.js && node tests/data-folder.test.js",
+    "test:browser": "node tests/browser.test.js"
   },
   "engines": {
     "node": ">=24"
-  },
-  "dependencies": {
-    "express": "^4.21.2"
   }
 }

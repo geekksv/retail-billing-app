@@ -1,0 +1,142 @@
+// Connects the app to the shop's data folder before any page uses data.
+// Shows a screen over the page when the user has to do something:
+// pick a folder, allow access again, or choose how to start a new shop.
+import { createStore } from './data/database.js';
+import { createRouter } from './data/router.js';
+import { canUse, folderFiles, folderSupported, pickFolder, savedFolder } from './folder.js';
+import { esc } from './format.js';
+
+const here = (file) => new URL(file, import.meta.url).href;
+
+async function loadText(file) {
+  const response = await fetch(here(file));
+  if (!response.ok) throw new Error(`Could not load ${file}`);
+  return response.text();
+}
+
+// Shows the screen with a title, some text and buttons. When a button is clicked
+// its action runs; if the action returns a value the screen closes and the promise
+// gives that value. If it fails, the message is shown and the user can try again.
+function screen({ title, text, buttons = [] }) {
+  return new Promise((resolve) => {
+    let overlay = document.getElementById('connect');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'connect';
+      overlay.className = 'connect';
+      document.body.append(overlay);
+    }
+    overlay.innerHTML = `
+      <div class="connect-box card" role="dialog" aria-modal="true" aria-labelledby="connectTitle">
+        <h1 id="connectTitle">${title}</h1>
+        ${text}
+        <div id="connectMessage" class="message"></div>
+        <div class="connect-actions">
+          ${buttons.map((button, index) => `
+            <button class="btn ${button.secondary ? 'secondary' : ''}" data-index="${index}">${button.label}</button>`).join('')}
+        </div>
+      </div>`;
+
+    overlay.onclick = async (event) => {
+      const clicked = event.target.closest('button[data-index]');
+      if (!clicked) return;
+      const message = overlay.querySelector('#connectMessage');
+      message.textContent = '';
+      message.className = 'message';
+      overlay.querySelectorAll('button').forEach((button) => { button.disabled = true; });
+
+      try {
+        const result = await buttons[clicked.dataset.index].action();
+        if (result !== undefined) {
+          overlay.remove();
+          resolve(result);
+          return;
+        }
+      } catch (error) {
+        // AbortError means the user closed the folder picker: nothing to show.
+        if (error.name !== 'AbortError') {
+          message.textContent = error.message;
+          message.className = 'message error';
+        }
+      }
+      overlay.querySelectorAll('button').forEach((button) => { button.disabled = false; });
+    };
+  });
+}
+
+const ABOUT = `
+  <p>Retail Billing keeps all your products, bills and invoices in a folder on this computer.
+     Nothing is uploaded to the internet.</p>`;
+
+// Returns a folder the page may use, asking the user if needed.
+function askForFolder(saved) {
+  if (saved) {
+    return screen({
+      title: 'Open your shop data',
+      text: `${ABOUT}<p>Your data is in the folder <strong>${esc(saved.name)}</strong>.
+             Click below, then choose <strong>Allow</strong>.</p>`,
+      buttons: [
+        {
+          label: 'Open my data',
+          action: async () => {
+            if (await canUse(saved, true)) return saved;
+            throw new Error('Access was not allowed. Click "Open my data" again and choose "Allow".');
+          },
+        },
+        { label: 'Use a different folder', secondary: true, action: pickFolder },
+      ],
+    });
+  }
+
+  return screen({
+    title: 'Connect your data folder',
+    text: `${ABOUT}
+      <ul>
+        <li>For a new shop, make a new empty folder, for example <strong>Shop Data</strong> in Documents.</li>
+        <li>Used the app before? Choose the same folder and your data will appear.</li>
+      </ul>
+      <p class="hint">Tip: a folder inside Google Drive or OneDrive on this computer is also backed up online.</p>`,
+    buttons: [{ label: 'Choose folder', action: pickFolder }],
+  });
+}
+
+function askHowToStart(store, folderName) {
+  return screen({
+    title: 'Start your shop',
+    text: `<p>The folder <strong>${esc(folderName)}</strong> has no shop data yet. How do you want to start?</p>
+           <p class="hint">Sample products are useful to try the app. You can delete them later.</p>`,
+    buttons: [
+      { label: 'Start with sample products', action: () => store.create({ sample: true }).then(() => 'ready') },
+      { label: 'Start with an empty shop', secondary: true, action: () => store.create({ sample: false }).then(() => 'ready') },
+      { label: 'Choose a different folder', secondary: true, action: () => pickFolder() },
+    ],
+  });
+}
+
+// Gives { request, folderName } once the data folder is ready.
+export async function openData() {
+  if (!folderSupported()) {
+    screen({
+      title: 'Please use Chrome or Edge',
+      text: `${ABOUT}<p>Only <strong>Google Chrome</strong> and <strong>Microsoft Edge</strong> on a laptop or
+             desktop computer can do this. Please open this page in one of them.</p>`,
+    });
+    return new Promise(() => {}); // the app can't continue in this browser
+  }
+
+  const [SQL, schemaSql, seedSql] = await Promise.all([
+    window.initSqlJs({ locateFile: (file) => here(`../lib/${file}`) }),
+    loadText('../db/schema.sql'),
+    loadText('../db/seed.sql'),
+  ]);
+
+  let handle = await savedFolder();
+  if (!handle || !(await canUse(handle))) handle = await askForFolder(handle);
+
+  for (;;) {
+    const store = createStore({ SQL, folder: folderFiles(handle), schemaSql, seedSql });
+    if (await store.hasData()) return { request: createRouter(store), folderName: store.folderName };
+    const choice = await askHowToStart(store, store.folderName);
+    if (choice !== 'ready') handle = choice; // a different folder was picked
+  }
+}
