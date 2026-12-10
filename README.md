@@ -9,7 +9,7 @@
 [![No server](https://img.shields.io/badge/server-none-5f6e6a?style=flat-square)](#how-it-works)
 [![SQLite](https://img.shields.io/badge/database-SQLite%20(sql.js)-5f6e6a?style=flat-square)](https://github.com/sql-js/sql.js)
 
-[**Open the app**](https://geekksv.github.io/retail-billing-app/) · [How it works](#how-it-works) · [Screenshots](#screenshots) · [Testing](#testing) · [Team](#team)
+[**Open the app**](https://geekksv.github.io/retail-billing-app/) · [How it works](#how-it-works) · [Screenshots](#screenshots) · [Testing](#testing) · [About](#about)
 
 <img src="docs/screenshots/dashboard.png" alt="Dashboard of the Retail Billing App with sales figures, a 14-day chart, top products and payment modes" width="860">
 
@@ -200,17 +200,9 @@ No packages need to be installed. The local server serves the app under the same
 | Google Chrome, Microsoft Edge (Windows, macOS, Linux) | Yes |
 | Firefox, Safari, phone browsers | Not yet: they cannot save to a folder on the computer. The app shows a clear message instead. |
 
-## Team
+## About
 
-IIT Patna, Hybrid UG program in Computer Science & Data Analytics, Capstone-I, **Group 20**.
-
-| Member | Part |
-|---|---|
-| **Keshav Kumar** | Data layer, data folder and safe saving, connect screen, GitHub Pages, joining the parts |
-| **Deepak Kumar** | New Bill screen, GST formula (`calc.js`), IGST option, Settings page |
-| **Gautam Kumar** | Products, Dashboard and Reports pages, design, installable app |
-| **Gyanshu Kumar** | Sales History, Invoice page, invoice files, test scripts |
-| **Harsh Kumar** | Database design, sample data, backup and restore |
+Created as a Capstone-I project for the Hybrid UG program in Computer Science & Data Analytics at the Indian Institute of Technology Patna.
 
 ## Project timeline
 
@@ -231,4 +223,4 @@ The local-server version is kept in this repository's history (first commit).
 
 ## Acknowledgements
 
-[sql.js](https://github.com/sql-js/sql.js) (MIT) brings SQLite to the browser. Built as a Capstone-I project at the Indian Institute of Technology Patna.
+[sql.js](https://github.com/sql-js/sql.js) (MIT) brings SQLite to the browser.
